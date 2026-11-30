@@ -124,6 +124,7 @@ enum Category {
   STREAK
   EVENING
   CELEBRATE
+  WORKOUT
 }
 
 enum Cadence {

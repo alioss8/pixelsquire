@@ -1,29 +1,47 @@
 $ next build
-⚠ Warning: Next.js inferred your workspace root, but it may not be correct.
- We detected multiple lockfiles and selected the directory of C:\GitHub\pixelsquire\pnpm-workspace.yaml as the root directory.
- To silence this warning, set `turbopack.root` in your Next.js config, or consider removing one of the lockfiles if it's not needed.
-   See https://nextjs.org/docs/app/api-reference/config/next-config-js/turbopack#root-directory for more information.
- Detected additional lockfiles: 
-   * C:\GitHub\pixelsquire\apps\web\pnpm-workspace.yaml
-
 ▲ Next.js 16.2.10 (Turbopack)
+- Environments: .env.local, .env
 
   Creating an optimized production build ...
-✓ Compiled successfully in 1719ms
+✓ Compiled successfully in 12.5s
   Running TypeScript ...
-  Finished TypeScript in 1428ms ...
-  Collecting page data using 5 workers ...
-  Generating static pages using 5 workers (0/4) ...
-  Generating static pages using 5 workers (1/4) 
-  Generating static pages using 5 workers (2/4) 
-  Generating static pages using 5 workers (3/4) 
-✓ Generating static pages using 5 workers (4/4) in 406ms
+  Finished TypeScript in 12.8s ...
+  Collecting page data using 7 workers ...
+API key should be set when using the Gemini API.
+API key should be set when using the Gemini API.
+  Generating static pages using 7 workers (0/21) ...
+  Generating static pages using 7 workers (5/21) 
+API key should be set when using the Gemini API.
+API key should be set when using the Gemini API.
+  Generating static pages using 7 workers (10/21) 
+  Generating static pages using 7 workers (15/21) 
+✓ Generating static pages using 7 workers (21/21) in 1364ms
   Finalizing page optimization ...
 
 Route (app)
 ┌ ○ /
-└ ○ /_not-found
+├ ○ /_not-found
+├ ƒ /api/v1/auth/google
+├ ƒ /api/v1/auth/google/callback
+├ ƒ /api/v1/auth/merge
+├ ƒ /api/v1/auth/merge-preview
+├ ƒ /api/v1/checkin
+├ ƒ /api/v1/cron/nightly
+├ ƒ /api/v1/devices/register
+├ ƒ /api/v1/goals
+├ ƒ /api/v1/goals/[id]
+├ ƒ /api/v1/goals/[id]/checkin
+├ ƒ /api/v1/intent
+├ ƒ /api/v1/me/summary
+├ ƒ /api/v1/messages/next
+├ ƒ /api/v1/push/subscribe
+├ ƒ /api/v1/push/test
+├ ○ /auth-success
+├ ○ /auth/merge-accounts
+├ ○ /manifest.webmanifest
+└ ○ /quests
 
 
-○  (Static)  prerendered as static content
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
 

@@ -2,15 +2,42 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { formatInTimeZone } from "date-fns-tz";
 import { getWebPush } from "@/lib/push";
-import { pickNextMessage } from "@/lib/messages";
+import { pickMessageByCategory } from "@/lib/messages";
 import { calcStreak } from "@/lib/streak";
 
-const SUMMARY_HOUR = "21";
-const NUDGE_HOURS = ["10", "14", "18"];
+// Günlük rutin bildirimleri (cihazın yerel saatine göre).
+// Cron'un 30 dakikada bir çalışması gerekiyor, yoksa :30'lu slotlar atlanır.
+const SLOTS = {
+  MORNING: "09:30", // sabah kariyer bloğu
+  WORKOUT: "16:30", // antrenman / yürüyüş
+  SUMMARY: "21:00", // günlük özet
+} as const;
+
+const MORNING_INTROS = [
+  "Sabah bloğu başlıyor şövalye. Kılıcını kariyerin için kuşan.",
+  "Güneş doğdu, kale seni bekliyor. Kariyer bloğu vakti.",
+  "Zihnin en keskin saatleri bunlar. Masaya otur, işe koyul.",
+];
+
+const WORKOUT_INTROS = [
+  "Kılıçlar çekilsin, antrenman vakti! Off günündeysen yürüyüşe çık.",
+  "Zırhı giy şövalye, beden de bir kaledir. Antrenman ya da yürüyüş zamanı.",
+  "Talim saati geldi. Bugün antrenman günü değilse en azından yürü.",
+];
 
 type Sub = Awaited<ReturnType<typeof prisma.pushSubscription.findMany>>[number] & {
   device: { id: string; userId: string; timezone: string };
 };
+
+function randomOf<T>(items: readonly T[]): T {
+  return items[Math.floor(Math.random() * items.length)];
+}
+
+// Yerel saati 30 dakikalık slota yuvarlar: 09:41 → "09:30", 21:05 → "21:00"
+function localSlot(now: Date, timezone: string): string {
+  const [hour, minute] = formatInTimeZone(now, timezone, "HH:mm").split(":");
+  return `${hour}:${Number(minute) < 30 ? "00" : "30"}`;
+}
 
 async function sendPush(sub: Sub, title: string, body: string) {
   const webpush = getWebPush();
@@ -31,55 +58,52 @@ async function sendPush(sub: Sub, title: string, body: string) {
   }
 }
 
-async function processSub(sub: Sub, now: Date) {
-  const localHour = formatInTimeZone(now, sub.device.timezone, "H");
+async function sendSummary(sub: Sub, now: Date) {
+  const localDateStr = formatInTimeZone(now, sub.device.timezone, "yyyy-MM-dd");
+  const todayStart = new Date(localDateStr + "T00:00:00Z");
+  const completedToday = await prisma.checkin.count({
+    where: {
+      date: todayStart,
+      goal: { userId: sub.device.userId },
+    },
+  });
 
-  if (localHour === SUMMARY_HOUR) {
-    const localDateStr = formatInTimeZone(now, sub.device.timezone, "yyyy-MM-dd");
-    const todayStart = new Date(localDateStr + "T00:00:00Z");
-    const completedToday = await prisma.checkin.count({
-      where: {
-        date: todayStart,
-        goal: { userId: sub.device.userId },
-      },
-    });
-
-    if (completedToday === 0) {
-      const streak = await calcStreak(sub.device.userId);
-      if (streak > 0) {
-        await sendPush(
-          sub,
-          "PixelSquire ⚔️",
-          `${streak} günlük serin tehlikede kral! Bugün henüz hiç quest tamamlamadın, gece bitmeden bir şey yap yoksa sıfırlanır.`,
-        );
-      }
-      return;
+  if (completedToday === 0) {
+    const streak = await calcStreak(sub.device.userId);
+    if (streak > 0) {
+      await sendPush(
+        sub,
+        "PixelSquire ⚔️",
+        `${streak} günlük serin tehlikede kral! Bugün henüz hiç quest tamamlamadın, gece bitmeden bir şey yap yoksa sıfırlanır.`,
+      );
     }
-
-    await sendPush(
-      sub,
-      "PixelSquire ⚔️",
-      `Bugün ${completedToday} quest tamamladın!`,
-    );
     return;
   }
 
-  if (NUDGE_HOURS.includes(localHour)) {
-    const localDateStr = formatInTimeZone(now, sub.device.timezone, "yyyy-MM-dd");
-    const todayStart = new Date(localDateStr + "T00:00:00Z");
+  const quote = await pickMessageByCategory("EVENING");
+  const body = `Bugün ${completedToday} quest tamamladın!` + (quote ? `\n\n${quote.text}` : "");
+  await sendPush(sub, "PixelSquire ⚔️ Günün özeti", body);
+}
 
-    const [completedToday, totalGoals] = await Promise.all([
-      prisma.checkin.count({
-        where: { date: todayStart, goal: { userId: sub.device.userId } },
-      }),
-      prisma.goal.count({
-        where: { userId: sub.device.userId, archivedAt: null },
-      }),
-    ]);
-    if (totalGoals > 0 && completedToday >= totalGoals) return; // bugün zaten bitirmiş, nagging yapma
+async function processSub(sub: Sub, now: Date) {
+  const slot = localSlot(now, sub.device.timezone);
 
-    const message = await pickNextMessage(sub.device, "periodic");
-    await sendPush(sub, "PixelSquire ⚔️", message.text);
+  if (slot === SLOTS.SUMMARY) {
+    await sendSummary(sub, now);
+    return;
+  }
+
+  if (slot === SLOTS.MORNING) {
+    const quote = await pickMessageByCategory("MORNING");
+    const body = randomOf(MORNING_INTROS) + (quote ? `\n\n${quote.text}` : "");
+    await sendPush(sub, "PixelSquire ⚔️ Kariyer bloğu", body);
+    return;
+  }
+
+  if (slot === SLOTS.WORKOUT) {
+    const quote = await pickMessageByCategory("WORKOUT");
+    const body = randomOf(WORKOUT_INTROS) + (quote ? `\n\n${quote.text}` : "");
+    await sendPush(sub, "PixelSquire ⚔️ Talim vakti", body);
   }
 }
 
