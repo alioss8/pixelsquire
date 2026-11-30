@@ -1,0 +1,11 @@
+{
+  "remoteName": "origin",
+  "projects": [
+    {
+      "id": "prj_jCy3KJHxIBZhjeuU9iaHDnuOZhXQ",
+      "name": "pixelsquire",
+      "directory": "apps/web",
+      "orgId": "team_cjvF475GtKFrGlZuC0XIUvsj"
+    }
+  ]
+}

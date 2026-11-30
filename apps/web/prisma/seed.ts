@@ -5,14 +5,14 @@
 
  const adapter = new PrismaPg({connectionString:process.env.DATABASE_URL})
  const prisma = new PrismaClient({adapter})
- type MessageCategory = 'MORNING' | 'GOAL_NUDGE' | 'STREAK' | 'EVENING' | 'CELEBRATE'
+ type MessageCategory = 'MORNING' | 'GOAL_NUDGE' | 'STREAK' | 'EVENING' | 'CELEBRATE' | 'WORKOUT'
 
  async function main (){
     await prisma.message.deleteMany()
     const rows = []
     for (const [category , texts] of Object.entries(messages)){
         for (const text of texts as string[]){
-            rows.push({category:category as MessageCategory , text, locale: 'en'})
+            rows.push({category:category as MessageCategory , text, locale: 'tr'})
         }
     }
     await prisma.message.createMany({data:rows})
@@ -25,4 +25,4 @@ main()
     console.error(e)
     prisma.$disconnect()
     process.exit(1)
-  })
+  })
