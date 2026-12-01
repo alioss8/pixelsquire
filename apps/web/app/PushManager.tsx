@@ -25,6 +25,23 @@ function arrayBufferToBase64(buffer: ArrayBuffer): string {
   return btoa(binary);
 }
 
+// Tarayıcıdaki aboneliği sunucuya gönderir (idempotent).
+async function saveSubscription(subscription: PushSubscription) {
+  await fetch("/api/v1/push/subscribe", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include", // ← cookie'yi gönderir, Bearer header'a gerek yok
+    body: JSON.stringify({
+      endpoint: subscription.endpoint,
+      p256dh: arrayBufferToBase64(subscription.getKey("p256dh")!),
+      auth: arrayBufferToBase64(subscription.getKey("auth")!),
+    }),
+  });
+}
+
+// Nav'da iki PushRegister render oluyor (mobil + masaüstü); senkronu bir kez yap.
+let syncedThisLoad = false;
+
 export function PushRegister() {
   const [state, setState] = useState<PushState>("checking");
 
@@ -44,6 +61,13 @@ export function PushRegister() {
         const registration = await navigator.serviceWorker.ready;
         const sub = await registration.pushManager.getSubscription();
         setState(sub ? "subscribed" : "unsubscribed");
+
+        // Tarayıcıda abonelik var ama sunucu bu cihaz için bilmiyor olabilir
+        // (ör. hesap birleştirme / yeni cihaz kaydı). Her açılışta sunucuyla eşitle.
+        if (sub && Notification.permission === "granted" && !syncedThisLoad) {
+          syncedThisLoad = true;
+          saveSubscription(sub).catch(() => {});
+        }
       } catch {
         setState("unsubscribed");
       }
@@ -68,16 +92,7 @@ export function PushRegister() {
       ),
     });
 
-    await fetch("/api/v1/push/subscribe", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include", // ← cookie'yi gönderir, Bearer header'a gerek yok
-      body: JSON.stringify({
-        endpoint: subscription.endpoint,
-        p256dh: arrayBufferToBase64(subscription.getKey("p256dh")!),
-        auth: arrayBufferToBase64(subscription.getKey("auth")!),
-      }),
-    });
+    await saveSubscription(subscription);
 
     setState("subscribed");
   }
