@@ -1,0 +1,149 @@
+#!/usr/bin/env node
+// PixelSquire MCP sunucusu — Claude'un görevleri (goal) senin yerine yönetmesi için.
+// Claude masaüstü uygulaması bunu stdio üzerinden çalıştırır.
+//
+// Gerekli ortam değişkenleri:
+//   PIXELSQUIRE_URL  ör. https://pixelsquire-gamma.vercel.app
+//   MCP_API_KEY      Vercel'deki MCP_API_KEY ile aynı değer
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { z } from "zod";
+
+const BASE_URL = (process.env.PIXELSQUIRE_URL ?? "").replace(/\/$/, "");
+const API_KEY = process.env.MCP_API_KEY ?? "";
+
+if (!BASE_URL || !API_KEY) {
+  console.error("PIXELSQUIRE_URL ve MCP_API_KEY ortam değişkenleri gerekli.");
+  process.exit(1);
+}
+
+type Goal = {
+  id: string;
+  title: string;
+  cadence: "DAILY" | "WEEKLY" | "ONCE";
+  streak?: number;
+  doneToday?: boolean;
+};
+
+async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const res = await fetch(`${BASE_URL}/api/v1${path}`, {
+    ...init,
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${API_KEY}`,
+      ...init.headers,
+    },
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(`${init.method ?? "GET"} ${path} → ${res.status}: ${JSON.stringify(body)}`);
+  }
+  return body as T;
+}
+
+function text(value: string) {
+  return { content: [{ type: "text" as const, text: value }] };
+}
+
+function describeGoal(g: Goal) {
+  const cadence = { DAILY: "günlük", WEEKLY: "haftalık", ONCE: "tek seferlik" }[g.cadence];
+  const done = g.doneToday ? "✅" : "⬜";
+  const streak = g.streak ? `, seri: ${g.streak}` : "";
+  return `${done} ${g.title} (${cadence}${streak}) [id: ${g.id}]`;
+}
+
+const server = new McpServer({ name: "pixelsquire", version: "0.1.0" });
+
+server.registerTool(
+  "list_goals",
+  {
+    title: "Görevleri listele",
+    description:
+      "PixelSquire'daki aktif görevleri (quest) listeler: başlık, sıklık, bugün yapıldı mı, seri ve id.",
+    inputSchema: {},
+  },
+  async () => {
+    const goals = await api<Goal[]>("/goals");
+    if (goals.length === 0) return text("Aktif görev yok.");
+    return text(goals.map(describeGoal).join("\n"));
+  },
+);
+
+server.registerTool(
+  "create_goals",
+  {
+    title: "Görev ekle",
+    description:
+      "PixelSquire'a bir veya birden fazla görev ekler. Her gün tekrar eden rutinler için DAILY, " +
+      "haftalık işler için WEEKLY, yarın/bir kere yapılacak işler için ONCE kullan. " +
+      "Eklemeden önce list_goals ile aynı görevin zaten olup olmadığına bak.",
+    inputSchema: {
+      goals: z
+        .array(
+          z.object({
+            title: z.string().min(1).max(120).describe("Kısa ve net görev başlığı"),
+            cadence: z.enum(["DAILY", "WEEKLY", "ONCE"]),
+          }),
+        )
+        .min(1)
+        .max(20),
+    },
+  },
+  async ({ goals }) => {
+    const created: Goal[] = [];
+    for (const goal of goals) {
+      created.push(await api<Goal>("/goals", { method: "POST", body: JSON.stringify(goal) }));
+    }
+    return text(`${created.length} görev eklendi:\n` + created.map(describeGoal).join("\n"));
+  },
+);
+
+server.registerTool(
+  "delete_goal",
+  {
+    title: "Görevi sil",
+    description:
+      "Bir görevi ve geçmiş check-in'lerini kalıcı olarak siler. Sadece kullanıcı açıkça istediğinde kullan.",
+    inputSchema: { id: z.string().describe("list_goals'tan gelen görev id'si") },
+  },
+  async ({ id }) => {
+    await api(`/goals/${id}`, { method: "DELETE" });
+    return text(`Görev silindi (id: ${id}).`);
+  },
+);
+
+server.registerTool(
+  "checkin_goal",
+  {
+    title: "Görevi tamamlandı işaretle",
+    description:
+      "Bir görevi bugün için tamamlandı olarak işaretler (XP kazandırır). ONCE görevler tamamlanınca arşivlenir.",
+    inputSchema: { id: z.string().describe("list_goals'tan gelen görev id'si") },
+  },
+  async ({ id }) => {
+    const res = await api<{ created: boolean; xp: number; level: number }>(
+      `/goals/${id}/checkin`,
+      { method: "POST" },
+    );
+    return text(
+      res.created
+        ? `Tamamlandı! XP: ${res.xp}, seviye: ${res.level}.`
+        : "Bu görev bugün zaten tamamlanmıştı.",
+    );
+  },
+);
+
+server.registerTool(
+  "undo_checkin",
+  {
+    title: "Tamamlamayı geri al",
+    description: "Bir görevin bugünkü tamamlandı işaretini geri alır.",
+    inputSchema: { id: z.string().describe("list_goals'tan gelen görev id'si") },
+  },
+  async ({ id }) => {
+    await api(`/goals/${id}/checkin`, { method: "DELETE" });
+    return text("Bugünkü işaret geri alındı.");
+  },
+);
+
+await server.connect(new StdioServerTransport());
