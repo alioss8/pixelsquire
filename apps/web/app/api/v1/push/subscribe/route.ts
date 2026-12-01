@@ -17,16 +17,17 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const subscription = await prisma.pushSubscription.upsert({
-    where: { deviceId: device.id },
-    create: {
-      deviceId: device.id,
-      endpoint: endpoint,
-      p256dh: p256dh,
-      auth: auth,
-    },
-    update: { endpoint: endpoint, p256dh: p256dh, auth: auth },
-  });
+  // Aynı tarayıcı aboneliği (endpoint) eski bir cihaz kaydına bağlı kalmış olabilir
+  // (ör. hesap birleştirme sonrası yeni cihaz). Endpoint ve deviceId ikisi de unique,
+  // bu yüzden önce ikisiyle çakışan kayıtları silip aboneliği bu cihaza yeniden bağlıyoruz.
+  await prisma.$transaction([
+    prisma.pushSubscription.deleteMany({
+      where: { OR: [{ endpoint }, { deviceId: device.id }] },
+    }),
+    prisma.pushSubscription.create({
+      data: { deviceId: device.id, endpoint, p256dh, auth },
+    }),
+  ]);
 
   return NextResponse.json({ ok: true }, { status: 200 });
 }
