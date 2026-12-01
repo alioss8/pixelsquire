@@ -1,4 +1,4 @@
-import { randomBytes, createHash } from "crypto";
+import { randomBytes, createHash, timingSafeEqual } from "crypto";
 import { prisma } from "./db";
 import { NextRequest } from "next/server";
 
@@ -33,11 +33,32 @@ export async function authenticateToken(token: string | null) {
   return device;
 }
 
+// MCP sunucusu (Claude) için tek kullanıcılı API anahtarı.
+// MCP_API_KEY ile gelen istekler MCP_DEVICE_ID cihazı adına çalışır,
+// böylece mevcut tüm endpoint'ler (goals, checkin...) değişmeden kullanılabilir.
+async function authenticateApiKey(token: string) {
+  const apiKey = process.env.MCP_API_KEY;
+  const deviceId = process.env.MCP_DEVICE_ID;
+  if (!apiKey || !deviceId) return null;
+
+  // Sabit süreli karşılaştırma için iki tarafı da hash'liyoruz (uzunluklar eşitlenir)
+  const a = createHash("sha256").update(token).digest();
+  const b = createHash("sha256").update(apiKey).digest();
+  if (!timingSafeEqual(a, b)) return null;
+
+  return prisma.device.findUnique({
+    where: { id: deviceId },
+    include: { user: true },
+  });
+}
+
 export async function authenticate(request: NextRequest) {
   const authHeader = request.headers.get("authorization");
   let token: string | null = null;
   if (authHeader?.startsWith("Bearer ")) {
     token = authHeader.slice(7).trim();
+    // Cihaz token'ları "deviceId.secret" formatında; nokta yoksa API anahtarı olabilir
+    if (!token.includes(".")) return authenticateApiKey(token);
   } else {
     token = request.cookies.get("token")?.value ?? null;
   }
