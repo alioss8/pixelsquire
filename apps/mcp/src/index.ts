@@ -91,10 +91,20 @@ server.registerTool(
   },
   async ({ goals }) => {
     const created: Goal[] = [];
+    const failed: { title: string; error: string }[] = [];
     for (const goal of goals) {
-      created.push(await api<Goal>("/goals", { method: "POST", body: JSON.stringify(goal) }));
+      try {
+        created.push(await api<Goal>("/goals", { method: "POST", body: JSON.stringify(goal) }));
+      } catch (error) {
+        failed.push({ title: goal.title, error: (error as Error).message }); 
+      }
+      
     }
-    return text(`${created.length} görev eklendi:\n` + created.map(describeGoal).join("\n"));
+  let message = `${created.length} görev eklendi:\n` + created.map(describeGoal).join("\n");
+  if (failed.length > 0) {
+    message += `\n\n${failed.length} görev eklenemedi:\n` + failed.map(f => f.title + ": " + f.error).join("\n");
+  }
+  return text(message);
   },
 );
 
