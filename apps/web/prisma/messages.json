@@ -5,7 +5,12 @@
     "“Sabah kalkmakta zorlanırsan kendine şunu söyle: Bir insanın işini yapmak için kalkıyorum.” — Marcus Aurelius",
     "“Yaşamanın en büyük engeli beklentidir; yarına tutunur, bugünü kaybeder.” — Seneca",
     "“Muzaffer savaşçılar önce kazanır, sonra savaşa girer.” — Sun Tzu",
-    "“Nereye gittiğini bilmeyen gemiye hiçbir rüzgâr yardım etmez.” — Seneca"
+    "“Nereye gittiğini bilmeyen gemiye hiçbir rüzgâr yardım etmez.” — Seneca",
+    "“Fırsatlar, yakalandıkça çoğalır.” — Sun Tzu",
+    "“Zorluk ne kadar büyükse, onu aşmanın şanı da o kadar büyüktür.” — Epikuros",
+    "“Her yeni başlangıç, başka bir başlangıcın sonundan gelir.” — Seneca",
+    "“Kader, isteyeni yönlendirir; istemeyeni sürükler.” — Seneca",
+    "“Hemen yaşamaya başla ve her günü ayrı bir hayat say.” — Seneca"
   ],
   "GOAL_NUDGE": [
     "“İyi bir insanın nasıl olması gerektiğini tartışmayı bırak, öyle ol.” — Marcus Aurelius",
@@ -13,13 +18,23 @@
     "“Her işini, hayatının son işiymiş gibi yap.” — Marcus Aurelius",
     "“Adil davranarak adil, cesur davranarak cesur oluruz.” — Aristoteles",
     "“İnsan yalnızca şu anı kaybedebilir, çünkü sahip olduğu tek şey odur.” — Marcus Aurelius",
-    "“Kendine hâkim olamayan hiç kimse özgür değildir.” — Epiktetos"
+    "“Kendine hâkim olamayan hiç kimse özgür değildir.” — Epiktetos",
+    "“Biz erteledikçe hayat hızla geçip gider.” — Seneca",
+    "“Gelişmek istiyorsan, aptal görünmeye razı ol.” — Epiktetos",
+    "“Önemli olan hayatın uzunluğu değil, iyi yaşanmasıdır.” — Seneca",
+    "“Başlamak, işin yarısıdır.” — Aristoteles",
+    "“Hayat, ölümlülere hiçbir şeyi büyük emek olmadan vermez.” — Horatius",
+    "“Zor olduğu için cesaret edemiyor değiliz; cesaret edemediğimiz için zor.” — Seneca"
   ],
   "STREAK": [
     "{streak} gündür hattı tutuyorsun. “Bugün, dünkü kendine karşı kazandığın zaferdir.” — Miyamoto Musashi",
     "{streak} günlük seri! “Hiçbir büyük şey bir anda olmaz; bir üzüm salkımı bile zaman ister.” — Epiktetos",
     "{streak} gündür sancak dimdik. “Karakter, insanın kaderidir.” — Herakleitos",
-    "{streak} gün geride kaldı. “Yol, çalışmanın içindedir.” — Miyamoto Musashi"
+    "{streak} gün geride kaldı. “Yol, çalışmanın içindedir.” — Miyamoto Musashi",
+    "{streak} gündür vazgeçmedin. “Yavaş gitmen önemli değil, yeter ki durma.” — Konfüçyüs",
+    "{streak} günlük seri! “Su damlası taşı gücüyle değil, durmadan düşerek deler.” — Ovidius",
+    "{streak} gündür nöbettesin. “İyi yaşam azar azar kazanılır, ama kendisi az bir şey değildir.” — Kıtionlu Zenon",
+    "{streak} gündür sancak elinde. “Bin millik yolculuk tek bir adımla başlar.” — Lao Tzu"
   ],
   "EVENING": [
     "“İnsanları rahatsız eden olaylar değil, olaylar hakkındaki yargılarıdır.” — Epiktetos",
@@ -27,19 +42,34 @@
     "“Ruh, düşüncelerinin rengine boyanır.” — Marcus Aurelius",
     "“Yaptığın şeyden pişmanlık duyma.” — Miyamoto Musashi",
     "“Bazen yaşamak bile cesarettir.” — Seneca",
-    "“Düşmanını ve kendini tanırsan yüz savaştan korkmana gerek kalmaz.” — Sun Tzu"
+    "“Düşmanını ve kendini tanırsan yüz savaştan korkmana gerek kalmaz.” — Sun Tzu",
+    "“Uyumadan önce günün bütün işlerini gözden geçir.” — Pisagor",
+    "“Her gece kendime sorarım: Bugün hangi kusurumu düzelttim?” — Seneca",
+    "“Bazı şeyler elimizdedir, bazıları değildir.” — Epiktetos",
+    "“Zihne dinlenme verilmeli; dinlenen zihin daha güçlü kalkar.” — Seneca",
+    "“Kimse aynı nehre iki kez giremez.” — Herakleitos",
+    "“Mutlu bir hayat için çok az şey gerekir; hepsi senin içinde, düşünme biçimindedir.” — Marcus Aurelius"
   ],
   "CELEBRATE": [
     "“Geldim, gördüm, yendim.” — Julius Caesar",
     "“Önemli olan eleştiren değil, arenada olan adamdır.” — Theodore Roosevelt",
     "“Çabalamak, aramak, bulmak ve asla boyun eğmemek.” — Alfred Tennyson",
     "“Engel olan şey, yolun kendisi olur.” — Marcus Aurelius",
-    "“Mutluluğun sırrı özgürlük, özgürlüğün sırrı cesarettir.” — Perikles"
+    "“Mutluluğun sırrı özgürlük, özgürlüğün sırrı cesarettir.” — Perikles",
+    "“Talih cesurlardan yanadır.” — Terentius",
+    "“Bir yol bulacağız ya da bir yol açacağız.” — Hannibal",
+    "“Kendini fethetmek, zaferlerin en büyüğüdür.” — Platon",
+    "“Yeryüzünden yıldızlara giden yol kolay değildir.” — Seneca",
+    "“Zafer, en çok sabredenindir.” — Napolyon"
   ],
   "WORKOUT": [
     "“Kalkanınla ya da kalkanının üstünde dön.” — Spartalı anneler (Plutarkhos)",
     "“Barış istiyorsan savaşa hazırlan.” — Vegetius",
     "“Zorluklar, insanın kim olduğunu gösterir.” — Epiktetos",
-    "“Bin günlük çalışma temeli atar, on bin günlük çalışma ustalaştırır.” — Miyamoto Musashi"
+    "“Bin günlük çalışma temeli atar, on bin günlük çalışma ustalaştırır.” — Miyamoto Musashi",
+    "“Bedeninin ne kadar güçlü olabileceğini görmeden yaşlanmak insana yakışmaz.” — Sokrates",
+    "“Antrenmanda zor, savaşta kolay.” — Aleksandr Suvorov",
+    "“Beden, ruhun emirlerine uyacak kadar güçlü olmalıdır.” — Jean-Jacques Rousseau",
+    "“Zorluklar zihni güçlendirir, tıpkı emeğin bedeni güçlendirdiği gibi.” — Seneca"
   ]
 }
