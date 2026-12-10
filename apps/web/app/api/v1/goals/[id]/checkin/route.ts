@@ -2,7 +2,6 @@ import { authenticate } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { formatInTimeZone } from "date-fns-tz";
 import { awardXp, levelFromXp, XP_PER_CHECKIN } from "@/lib/xp";
-import { Prisma } from "@prisma/client";
 import { NextRequest } from "next/server";
 
 function todayFor(timezone: string) {
@@ -29,28 +28,26 @@ export async function POST(
     return Response.json({ error: "goal not found" }, { status: 404 });
   }
 
-  let checkin;
-  let created = false;
-  let xp = device.user.xp;
-  try {
-    checkin = await prisma.checkin.create({ data: { goalId: id, date: today } });
-    created = true;
-    if (goal.cadence === "ONCE") {
-      await prisma.goal.update({ where: { id }, data: { archivedAt: new Date() } });
-    }
-    xp = await awardXp(device.userId, XP_PER_CHECKIN);
-  } catch (err) {
-    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
-      checkin = await prisma.checkin.findUniqueOrThrow({
-        where: { goalId_date: { goalId: id, date: today } },
-      });
-    } else {
-      throw err;
-    }
-  }
+const checkin = await prisma.checkin.upsert({
+  where: { goalId_date: { goalId: id, date: today } },
+  create: { goalId: id, date: today },
+  update: { amount: { increment: 1 } },
+});
+
+const created = checkin.amount === 1;          // bugün ilk kez mi?
+const earnsXp = checkin.amount <= goal.target;   // ← BOŞLUK 1
+
+let xp = device.user.xp;
+if (earnsXp) {
+  xp = await awardXp(device.userId, XP_PER_CHECKIN);
+}
+
+if (goal.cadence === "ONCE" && checkin.amount === goal.target) {   // ← BOŞLUK 2
+  await prisma.goal.update({ where: { id }, data: { archivedAt: new Date() } });
+}
 
   return Response.json(
-    { ok: true, checkin, created, xpGained: created ? XP_PER_CHECKIN : 0, xp, level: levelFromXp(xp) },
+    { ok: true, checkin, created, xpGained: earnsXp ? XP_PER_CHECKIN : 0, xp, level: levelFromXp(xp) },
     { status: 201 },
   );
 }
@@ -74,16 +71,29 @@ export async function DELETE(
     return Response.json({ error: "goal not found" }, { status: 404 });
   }
 
-  const { count } = await prisma.checkin.deleteMany({
-    where: { goalId: id, date: today },
-  });
-  let xp = device.user.xp;
-  if (count > 0) {
-    xp = await awardXp(device.userId, -XP_PER_CHECKIN);
-    if (goal.cadence === "ONCE" && goal.archivedAt) {
-      await prisma.goal.update({ where: { id }, data: { archivedAt: null } });
-    }
-  }
+  const existing = await prisma.checkin.findUnique({
+  where: { goalId_date: { goalId: id, date: today } },
+});
+let xp = device.user.xp;
+if (!existing) {
+  return Response.json({ ok: true, xp, level: levelFromXp(xp) });
+}
 
+if (existing.amount === 1) {
+  await prisma.checkin.delete({ where: { id: existing.id } });
+} else {
+  await prisma.checkin.update({
+    where: { id: existing.id },
+    data: { amount: { decrement: 1 } },          // ← BOŞLUK 1
+  });
+}
+
+if (existing.amount <= goal.target) {        // ← BOŞLUK 2
+  xp = await awardXp(device.userId, -XP_PER_CHECKIN);
+}
+
+if (goal.cadence === "ONCE" && goal.archivedAt) {
+  await prisma.goal.update({ where: { id }, data: { archivedAt: null } });
+}
   return Response.json({ ok: true, xp, level: levelFromXp(xp) });
 }
