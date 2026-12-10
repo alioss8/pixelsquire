@@ -68,6 +68,29 @@ server.registerTool(
     return text(goals.map(describeGoal).join("\n"));
   },
 );
+type History = {
+  from: string;
+  to: string;
+  goals: (Goal & { doneDates: string[]; doneCount: number })[];
+};
+
+server.registerTool(
+  "get_weekly_history",
+  {
+    title: "Haftalık geçmiş",
+    description:
+  "Tüm aktif görevlerin son 7 gündeki durumunu döndürür: her görev için kaç gün ve hangi tarihlerde yapıldığı. " +
+  "Kullanıcı haftasının nasıl geçtiğini, neleri aksattığını ya da ilerlemesini sorduğunda kullan.",
+    inputSchema: {},
+  },
+  async () => {
+    const h = await api<History>("/goals/history");
+    const lines = h.goals.map(
+      (g) => `${g.title} (${g.cadence}): ${g.doneCount} gün — ${g.doneDates.join(", ") || "hiç"}`,
+    );
+    return text(`${h.from} → ${h.to}\n` + lines.join("\n"));
+  },
+);
 
 server.registerTool(
   "create_goals",
