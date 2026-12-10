@@ -71,7 +71,7 @@ server.registerTool(
 type History = {
   from: string;
   to: string;
-  goals: (Goal & { doneDates: string[]; doneCount: number; createdDate: string; trackedDays: number })[];
+  goals: (Goal & { doneDates: string[]; doneCount: number; createdDate: string; trackedDays: number,target: number; doneAmount: number })[];
 };
 
 server.registerTool(
@@ -87,7 +87,7 @@ server.registerTool(
     const h = await api<History>("/goals/history");
     const lines = h.goals.map(
       (g) =>
-        `${g.title} (${g.cadence}, eklendi: ${g.createdDate}): ${g.doneCount}/${g.trackedDays} gün — ${g.doneDates.join(", ") || "hiç"}`,
+  `${g.title} (${g.cadence}, eklendi: ${g.createdDate}): ${g.doneCount}/${g.trackedDays} gün${g.target > 1 ? `, ${g.doneAmount}/${g.target * g.trackedDays} birim` : ""} — ${g.doneDates.join(", ") || "hiç"}`,
     );
     return text(`${h.from} → ${h.to}\n` + lines.join("\n"));
   },
