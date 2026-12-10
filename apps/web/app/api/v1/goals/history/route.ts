@@ -25,6 +25,15 @@ export async function GET(request: NextRequest) {
     },
   });
 
+  // Hedefin eklendiği gün ile bugün arasındaki gün sayısı (+1), en fazla 7
+  const DAY_MS = 1000 * 60 * 60 * 24;
+  const trackedDays = (createdAt: Date) => {
+    const createdStr = formatInTimeZone(createdAt, device.timezone, "yyyy-MM-dd");
+    const created = new Date(createdStr + "T00:00:00Z");
+    const days = Math.floor((to.getTime() - created.getTime()) / DAY_MS) + 1;
+    return Math.min(7, Math.max(1, days));
+  };
+
   // 2) JSON'u istediğimiz şekle sok
   return Response.json({
     from: from.toISOString().slice(0, 10),
@@ -35,6 +44,9 @@ export async function GET(request: NextRequest) {
       cadence: g.cadence,
       doneDates: g.checkins.map((c) =>c.date.toISOString().slice(0,10) ),
       doneCount: g.checkins.length,
+      // Hedef 7 günlük pencerenin kaç gününde vardı? (bugün eklendiyse 1)
+      createdDate: formatInTimeZone(g.createdAt, device.timezone, "yyyy-MM-dd"),
+      trackedDays: trackedDays(g.createdAt),
     })),
   });
 }
