@@ -8,8 +8,8 @@ datasource db {
 
 model User {
   id        String   @id @default(cuid())
-  email     String?  @unique      // anonimken null
-  googleId  String?  @unique      // Google'ın "sub" değeri
+  email     String?  @unique // anonimken null
+  googleId  String?  @unique // Google'ın "sub" değeri
   name      String?
   xp        Int      @default(0)
   createdAt DateTime @default(now())
@@ -22,7 +22,7 @@ model Device {
   id                String                @id @default(cuid())
   secretHash        String
   platform          Platform              @default(EXTENSION)
-  userId            String                                    // ← zorunlu
+  userId            String // ← zorunlu
   timezone          String                @default("Europe/Istanbul")
   createdAt         DateTime              @default(now())
   lastSeenAt        DateTime              @default(now())
@@ -58,13 +58,14 @@ model Message {
 
 model Goal {
   id         String    @id @default(cuid())
-  userId     String                                          // ← deviceId yerine
+  userId     String // ← deviceId yerine
   title      String
   cadence    Cadence   @default(DAILY)
   createdAt  DateTime  @default(now())
   archivedAt DateTime?
   checkins   Checkin[]
   user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  target     Int       @default(1)
 
   @@index([userId, archivedAt])
 }
@@ -74,6 +75,7 @@ model Checkin {
   goalId String
   date   DateTime @db.Date
   goal   Goal     @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  amount Int      @default(1)
 
   @@unique([goalId, date])
   @@index([date])

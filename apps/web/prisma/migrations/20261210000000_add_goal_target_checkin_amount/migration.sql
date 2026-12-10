@@ -1,0 +1,5 @@
+-- AlterTable
+ALTER TABLE "Goal" ADD COLUMN "target" INTEGER NOT NULL DEFAULT 1;
+
+-- AlterTable
+ALTER TABLE "Checkin" ADD COLUMN "amount" INTEGER NOT NULL DEFAULT 1;
