@@ -47,6 +47,8 @@ export async function GET(request: NextRequest) {
       // Hedef 7 günlük pencerenin kaç gününde vardı? (bugün eklendiyse 1)
       createdDate: formatInTimeZone(g.createdAt, device.timezone, "yyyy-MM-dd"),
       trackedDays: trackedDays(g.createdAt),
+      target: g.target,
+      doneAmount: g.checkins.reduce((toplam, c) => toplam + c.amount, 0),
     })),
   });
 }
