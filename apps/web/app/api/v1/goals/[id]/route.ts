@@ -1,6 +1,6 @@
 import { authenticate } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { GoalCadence } from "@pixelsquire/shared";
+import { UpdateGoalInput } from "@pixelsquire/shared";
 import { NextRequest } from "next/server";
 
 export async function PATCH(
@@ -27,14 +27,15 @@ export async function PATCH(
   } catch {
     raw = {};
   }
-  const parsed = GoalCadence.safeParse((raw as { cadence?: unknown })?.cadence);
+  // { "cadence": "WEEKLY", "target": 3 } → haftada 3 kez
+  const parsed = UpdateGoalInput.safeParse(raw);
   if (!parsed.success) {
-    return Response.json({ error: "invalid cadence" }, { status: 400 });
+    return Response.json({ error: "invalid input", details: parsed.error.flatten() }, { status: 400 });
   }
 
   const updated = await prisma.goal.update({
     where: { id },
-    data: { cadence: parsed.data },
+    data: parsed.data,
   });
 
   return Response.json(updated);

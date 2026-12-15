@@ -1,19 +1,42 @@
 // Check-in mantığının TEK adresi. Route'lar (REST, intent, MCP) buradan çağırır.
 import { prisma } from "./db";
 import { awardXp, XP_PER_CHECKIN } from "./xp";
-import { checkinEffects, undoEffects, type Cadence } from "./goals-rules";
+import {
+  checkinEffects,
+  mergeNote,
+  periodStart,
+  undoEffects,
+  type Cadence,
+} from "./goals-rules";
 
 type GoalLike = { id: string; target: number; cadence: Cadence; archivedAt: Date | null };
 
-export async function checkinGoal(goal: GoalLike, userId: string, today: Date) {
+// Hedefin içinde bulunduğu dönemdeki toplam birim (bugün dahil).
+export async function periodTotal(goal: Pick<GoalLike, "id" | "cadence">, today: Date) {
+  const start = periodStart(goal.cadence, today);
+  const agg = await prisma.checkin.aggregate({
+    _sum: { amount: true },
+    where: { goalId: goal.id, date: start ? { gte: start, lte: today } : { lte: today } },
+  });
+  return agg._sum.amount ?? 0;
+}
+
+export async function checkinGoal(goal: GoalLike, userId: string, today: Date, note?: string) {
+  const where = { goalId_date: { goalId: goal.id, date: today } };
+  const existing = note ? await prisma.checkin.findUnique({ where }) : null;
+
   const checkin = await prisma.checkin.upsert({
-    where: { goalId_date: { goalId: goal.id, date: today } },
-    create: { goalId: goal.id, date: today },
-    update: { amount: { increment: 1 } },
+    where,
+    create: { goalId: goal.id, date: today, note: note ?? null },
+    update: {
+      amount: { increment: 1 },
+      ...(note ? { note: mergeNote(existing?.note, note) } : {}),
+    },
   });
 
+  const total = await periodTotal(goal, today);
   const { earnsXp, archive } = checkinEffects({
-    amountAfter: checkin.amount,
+    totalAfter: total,
     target: goal.target,
     cadence: goal.cadence,
   });
@@ -27,6 +50,7 @@ export async function checkinGoal(goal: GoalLike, userId: string, today: Date) {
   return {
     checkin,
     created: checkin.amount === 1,
+    periodTotal: total,
     xpGained: earnsXp ? XP_PER_CHECKIN : 0,
     xp, // null ise XP değişmedi
   };
@@ -38,8 +62,10 @@ export async function undoCheckin(goal: GoalLike, userId: string, today: Date) {
   });
   if (!existing) return { undone: false, xp: null };
 
+  const totalBefore = await periodTotal(goal, today);
   const { deleteRow, losesXp, unarchive } = undoEffects({
-    amountBefore: existing.amount,
+    dayAmountBefore: existing.amount,
+    totalBefore,
     target: goal.target,
     cadence: goal.cadence,
     archived: goal.archivedAt !== null,

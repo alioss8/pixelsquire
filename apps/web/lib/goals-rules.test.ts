@@ -1,23 +1,29 @@
 import { describe, expect, it } from "vitest";
-import { checkinEffects, todayFor, undoEffects } from "./goals-rules";
+import { checkinEffects, mergeNote, periodStart, todayFor, undoEffects } from "./goals-rules";
 
 describe("checkinEffects", () => {
   it("hedefe kadar her birim XP kazandırır", () => {
-    expect(checkinEffects({ amountAfter: 1, target: 3, cadence: "DAILY" }).earnsXp).toBe(true);
-    expect(checkinEffects({ amountAfter: 3, target: 3, cadence: "DAILY" }).earnsXp).toBe(true);
+    expect(checkinEffects({ totalAfter: 1, target: 3, cadence: "DAILY" }).earnsXp).toBe(true);
+    expect(checkinEffects({ totalAfter: 3, target: 3, cadence: "DAILY" }).earnsXp).toBe(true);
   });
 
   it("hedefin üstü XP kazandırmaz", () => {
-    expect(checkinEffects({ amountAfter: 4, target: 3, cadence: "DAILY" }).earnsXp).toBe(false);
+    expect(checkinEffects({ totalAfter: 4, target: 3, cadence: "DAILY" }).earnsXp).toBe(false);
+  });
+
+  it("haftalık hedefte de aynı kural: haftada 3 → 4. antrenman XP vermez", () => {
+    expect(checkinEffects({ totalAfter: 3, target: 3, cadence: "WEEKLY" }).earnsXp).toBe(true);
+    expect(checkinEffects({ totalAfter: 4, target: 3, cadence: "WEEKLY" }).earnsXp).toBe(false);
   });
 
   it("ONCE görev hedefe tam ulaşınca arşivlenir", () => {
-    expect(checkinEffects({ amountAfter: 2, target: 2, cadence: "ONCE" }).archive).toBe(true);
-    expect(checkinEffects({ amountAfter: 1, target: 2, cadence: "ONCE" }).archive).toBe(false);
+    expect(checkinEffects({ totalAfter: 2, target: 2, cadence: "ONCE" }).archive).toBe(true);
+    expect(checkinEffects({ totalAfter: 1, target: 2, cadence: "ONCE" }).archive).toBe(false);
   });
 
-  it("günlük görev asla arşivlenmez", () => {
-    expect(checkinEffects({ amountAfter: 1, target: 1, cadence: "DAILY" }).archive).toBe(false);
+  it("günlük ve haftalık görev asla arşivlenmez", () => {
+    expect(checkinEffects({ totalAfter: 1, target: 1, cadence: "DAILY" }).archive).toBe(false);
+    expect(checkinEffects({ totalAfter: 3, target: 3, cadence: "WEEKLY" }).archive).toBe(false);
   });
 });
 
@@ -25,17 +31,53 @@ describe("undoEffects", () => {
   const base = { target: 3, cadence: "DAILY" as const, archived: false };
 
   it("tek birim varsa satırı siler, yoksa azaltır", () => {
-    expect(undoEffects({ ...base, amountBefore: 1 }).deleteRow).toBe(true);
-    expect(undoEffects({ ...base, amountBefore: 2 }).deleteRow).toBe(false);
+    expect(undoEffects({ ...base, dayAmountBefore: 1, totalBefore: 1 }).deleteRow).toBe(true);
+    expect(undoEffects({ ...base, dayAmountBefore: 2, totalBefore: 2 }).deleteRow).toBe(false);
   });
 
   it("XP kuralı check-in'in aynası: hedef içindeki birim XP geri alır", () => {
-    expect(undoEffects({ ...base, amountBefore: 3 }).losesXp).toBe(true);
-    expect(undoEffects({ ...base, amountBefore: 4 }).losesXp).toBe(false);
+    expect(undoEffects({ ...base, dayAmountBefore: 3, totalBefore: 3 }).losesXp).toBe(true);
+    expect(undoEffects({ ...base, dayAmountBefore: 4, totalBefore: 4 }).losesXp).toBe(false);
+  });
+
+  it("haftalıkta satır kararı günden, XP kararı hafta toplamından gelir", () => {
+    const r = undoEffects({ target: 3, cadence: "WEEKLY", archived: false, dayAmountBefore: 1, totalBefore: 4 });
+    expect(r.deleteRow).toBe(true);
+    expect(r.losesXp).toBe(false);
   });
 
   it("arşivlenmiş ONCE görevi geri getirir", () => {
-    expect(undoEffects({ amountBefore: 1, target: 1, cadence: "ONCE", archived: true }).unarchive).toBe(true);
+    expect(
+      undoEffects({ dayAmountBefore: 1, totalBefore: 1, target: 1, cadence: "ONCE", archived: true }).unarchive,
+    ).toBe(true);
+  });
+});
+
+describe("periodStart", () => {
+  it("DAILY dönemi bugündür", () => {
+    const today = new Date("2026-12-16T00:00:00Z");
+    expect(periodStart("DAILY", today)?.toISOString()).toBe("2026-12-16T00:00:00.000Z");
+  });
+
+  it("WEEKLY dönemi o haftanın pazartesisidir", () => {
+    // 16 Aralık 2026 çarşamba → pazartesi 14 Aralık
+    expect(periodStart("WEEKLY", new Date("2026-12-16T00:00:00Z"))?.toISOString()).toBe("2026-12-14T00:00:00.000Z");
+    // Pazartesi kendisi
+    expect(periodStart("WEEKLY", new Date("2026-12-14T00:00:00Z"))?.toISOString()).toBe("2026-12-14T00:00:00.000Z");
+    // Pazar → önceki pazartesi (haftanın son günü)
+    expect(periodStart("WEEKLY", new Date("2026-12-20T00:00:00Z"))?.toISOString()).toBe("2026-12-14T00:00:00.000Z");
+  });
+
+  it("ONCE için başlangıç yok (tüm zamanlar)", () => {
+    expect(periodStart("ONCE", new Date("2026-12-16T00:00:00Z"))).toBeNull();
+  });
+});
+
+describe("mergeNote", () => {
+  it("not yoksa mevcut kalır, varsa alt alta eklenir", () => {
+    expect(mergeNote("eski", undefined)).toBe("eski");
+    expect(mergeNote(null, "yeni")).toBe("yeni");
+    expect(mergeNote("30 şınav", "20 dips")).toBe("30 şınav\n20 dips");
   });
 });
 

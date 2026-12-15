@@ -49,6 +49,9 @@ export async function GET(request: NextRequest) {
       trackedDays: trackedDays(g.createdAt),
       target: g.target,
       doneAmount: g.checkins.reduce((toplam, c) => toplam + c.amount, 0),
+      notes: g.checkins
+        .filter((c) => c.note)
+        .map((c) => ({ date: c.date.toISOString().slice(0, 10), note: c.note })),
     })),
   });
 }
