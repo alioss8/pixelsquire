@@ -2,7 +2,8 @@ import { authenticate } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { calcGoalStreak } from "@/lib/streak";
 import { CreateGoalInput } from "@pixelsquire/shared";
-import { formatInTimeZone } from "date-fns-tz";
+import { periodTotal } from "@/lib/goals";
+import { todayFor } from "@/lib/goals-rules";
 import { NextRequest } from "next/server";
 
 export async function POST(request: NextRequest) {
@@ -26,12 +27,13 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const { title, cadence } = parsed.data;
+  const { title, cadence, target } = parsed.data;
 
   const goal = await prisma.goal.create({
     data: {
       title: title,
       cadence: cadence,
+      ...(target ? { target } : {}),
       userId: device.userId,
     },
   });
@@ -48,18 +50,25 @@ export async function GET(request: NextRequest) {
     orderBy: { createdAt: "asc" },
   });
 
-  const localDateStr = formatInTimeZone(new Date(), device.timezone, "yyyy-MM-dd");
-  const today = new Date(localDateStr + "T00:00:00Z");
+  const today = todayFor(device.timezone);
 
   const enriched = await Promise.all(
     goals.map(async (goal) => {
-      const [streak, todayCheckin] = await Promise.all([
+      const [streak, todayCheckin, total] = await Promise.all([
         calcGoalStreak(goal.id),
         prisma.checkin.findUnique({
           where: { goalId_date: { goalId: goal.id, date: today } },
         }),
+        periodTotal(goal, today),
       ]);
-      return { ...goal, streak, doneToday: Boolean(todayCheckin) };
+      return {
+        ...goal,
+        streak,
+        doneToday: Boolean(todayCheckin),
+        // Dönem ilerlemesi: DAILY → bugün, WEEKLY → bu hafta (ör. 2/3)
+        periodTotal: total,
+        periodDone: total >= goal.target,
+      };
     }),
   );
 

@@ -45,6 +45,14 @@ function text(value: string) {
   return { content: [{ type: "text" as const, text: value }] };
 }
 
+
+// WEEKLY'de target haftalık toplamdır; DAILY'de günlük.
+function progressLine(g: { cadence: string; doneCount: number; trackedDays: number; target: number; doneAmount: number }) {
+  if (g.cadence === "WEEKLY") return `son 7 günde ${g.doneAmount} birim (hedef: haftada ${g.target})`;
+  const days = `${g.doneCount}/${g.trackedDays} gün`;
+  return g.target > 1 ? `${days}, ${g.doneAmount}/${g.target * g.trackedDays} birim` : days;
+}
+
 function describeGoal(g: Goal) {
   const cadence = { DAILY: "günlük", WEEKLY: "haftalık", ONCE: "tek seferlik" }[g.cadence];
   const done = g.doneToday ? "✅" : "⬜";
@@ -71,7 +79,7 @@ server.registerTool(
 type History = {
   from: string;
   to: string;
-  goals: (Goal & { doneDates: string[]; doneCount: number; createdDate: string; trackedDays: number,target: number; doneAmount: number })[];
+  goals: (Goal & { doneDates: string[]; doneCount: number; createdDate: string; trackedDays: number,target: number; doneAmount: number; notes?: { date: string; note: string }[] })[];
 };
 
 server.registerTool(
@@ -87,7 +95,8 @@ server.registerTool(
     const h = await api<History>("/goals/history");
     const lines = h.goals.map(
       (g) =>
-  `${g.title} (${g.cadence}, eklendi: ${g.createdDate}): ${g.doneCount}/${g.trackedDays} gün${g.target > 1 ? `, ${g.doneAmount}/${g.target * g.trackedDays} birim` : ""} — ${g.doneDates.join(", ") || "hiç"}`,
+        `${g.title} (${g.cadence}, eklendi: ${g.createdDate}): ${progressLine(g)} — ${g.doneDates.join(", ") || "hiç"}` +
+        (g.notes?.length ? `\n   notlar: ${g.notes.map((n) => `${n.date}: ${n.note.replace(/\n/g, " / ")}`).join("; ")}` : ""),
     );
     return text(`${h.from} → ${h.to}\n` + lines.join("\n"));
   },
@@ -152,17 +161,28 @@ server.registerTool(
     title: "Görevi tamamlandı işaretle",
     description:
       "Bir görevi bugün için tamamlandı olarak işaretler (XP kazandırır). ONCE görevler tamamlanınca arşivlenir.",
-    inputSchema: { id: z.string().describe("list_goals'tan gelen görev id'si") },
+    inputSchema: {
+      id: z.string().describe("list_goals'tan gelen görev id'si"),
+      note: z
+        .string()
+        .max(280)
+        .optional()
+        .describe("Opsiyonel kısa not, ör. '30 şınav, 20 dips'"),
+    },
   },
-  async ({ id }) => {
-    const res = await api<{ created: boolean; xp: number; level: number }>(
-      `/goals/${id}/checkin`,
-      { method: "POST" },
-    );
+  async ({ id, note }) => {
+    const res = await api<{
+      xpGained: number;
+      xp: number;
+      level: number;
+      periodTotal: number;
+      target: number;
+    }>(`/goals/${id}/checkin`, { method: "POST", body: JSON.stringify(note ? { note } : {}) });
+    const progress = res.target > 1 ? ` İlerleme: ${res.periodTotal}/${res.target}.` : "";
     return text(
-      res.created
-        ? `Tamamlandı! XP: ${res.xp}, seviye: ${res.level}.`
-        : "Bu görev bugün zaten tamamlanmıştı.",
+      res.xpGained > 0
+        ? `İşaretlendi!${progress} XP: ${res.xp}, seviye: ${res.level}.`
+        : `İşaretlendi, hedef zaten dolmuştu (XP yok).${progress}`,
     );
   },
 );

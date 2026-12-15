@@ -76,6 +76,7 @@ model Checkin {
   date   DateTime @db.Date
   goal   Goal     @relation(fields: [goalId], references: [id], onDelete: Cascade)
   amount Int      @default(1)
+  note   String?
 
   @@unique([goalId, date])
   @@index([date])
