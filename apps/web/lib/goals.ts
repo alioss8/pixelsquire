@@ -1,5 +1,7 @@
 // Check-in mantığının TEK adresi. Route'lar (REST, intent, MCP) buradan çağırır.
+import { formatInTimeZone } from "date-fns-tz";
 import { prisma } from "./db";
+import { calcGoalStreak } from "./streak";
 import { awardXp, XP_PER_CHECKIN } from "./xp";
 import {
   checkinEffects,
@@ -87,4 +89,75 @@ export async function undoCheckin(goal: GoalLike, userId: string, today: Date) {
   }
 
   return { undone: true, xp };
+}
+
+// ---------- Okuma ve yönetim: REST route'ları ve MCP araçları bunları paylaşır ----------
+export async function listGoals(userId: string, today: Date) {
+  const goals = await prisma.goal.findMany({
+    where: { userId, archivedAt: null },
+    orderBy: { createdAt: "asc" },
+  });
+
+  return Promise.all(
+    goals.map(async (goal) => {
+      const [streak, todayCheckin, total] = await Promise.all([
+        calcGoalStreak(goal.id),
+        prisma.checkin.findUnique({
+          where: { goalId_date: { goalId: goal.id, date: today } },
+        }),
+        periodTotal(goal, today),
+      ]);
+      return {
+        ...goal,
+        streak,
+        doneToday: Boolean(todayCheckin),
+        // Dönem ilerlemesi: DAILY → bugün, WEEKLY → bu hafta (ör. 2/3)
+        periodTotal: total,
+        periodDone: total >= goal.target,
+      };
+    }),
+  );
+}
+
+export async function weeklyHistory(userId: string, timezone: string, today: Date) {
+  // Bugün ve 6 gün öncesi → toplam 7 gün
+  const from = new Date(today);
+  from.setUTCDate(from.getUTCDate() - 6);
+
+  const goals = await prisma.goal.findMany({
+    where: { userId, archivedAt: null },
+    include: { checkins: { where: { date: { gte: from, lte: today } } } },
+  });
+
+  // Hedefin eklendiği gün ile bugün arasındaki gün sayısı (+1), en fazla 7
+  const DAY_MS = 1000 * 60 * 60 * 24;
+  const trackedDays = (createdAt: Date) => {
+    const created = new Date(formatInTimeZone(createdAt, timezone, "yyyy-MM-dd") + "T00:00:00Z");
+    const days = Math.floor((today.getTime() - created.getTime()) / DAY_MS) + 1;
+    return Math.min(7, Math.max(1, days));
+  };
+
+  return {
+    from: from.toISOString().slice(0, 10),
+    to: today.toISOString().slice(0, 10),
+    goals: goals.map((g) => ({
+      id: g.id,
+      title: g.title,
+      cadence: g.cadence,
+      doneDates: g.checkins.map((c) => c.date.toISOString().slice(0, 10)),
+      doneCount: g.checkins.length,
+      createdDate: formatInTimeZone(g.createdAt, timezone, "yyyy-MM-dd"),
+      trackedDays: trackedDays(g.createdAt),
+      target: g.target,
+      doneAmount: g.checkins.reduce((toplam, c) => toplam + c.amount, 0),
+      notes: g.checkins
+        .filter((c) => c.note)
+        .map((c) => ({ date: c.date.toISOString().slice(0, 10), note: c.note as string })),
+    })),
+  };
+}
+
+// Kullanıcıya ait görevi bulur; başkasının görevine erişimi engeller.
+export function findOwnGoal(userId: string, goalId: string) {
+  return prisma.goal.findFirst({ where: { id: goalId, userId } });
 }
