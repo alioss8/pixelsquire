@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkinEffects, mergeNote, periodStart, todayFor, undoEffects } from "./goals-rules";
+import { checkinEffects, daysLeftInWeek, evaluateGoal, mergeNote, periodStart, todayFor, undoEffects } from "./goals-rules";
 
 describe("checkinEffects", () => {
   it("hedefe kadar her birim XP kazandırır", () => {
@@ -87,5 +87,45 @@ describe("todayFor", () => {
     const now = new Date("2026-12-15T22:30:00Z");
     expect(todayFor("Europe/Istanbul", now).toISOString()).toBe("2026-12-16T00:00:00.000Z");
     expect(todayFor("UTC", now).toISOString()).toBe("2026-12-15T00:00:00.000Z");
+  });
+});
+
+describe("evaluateGoal", () => {
+  const daily = { cadence: "DAILY" as const, target: 1, weekTotal: 0, daysLeftInWeek: 6 };
+
+  it("%70 eşiği: 4/7 aksıyor, 5/7 iyi", () => {
+    expect(evaluateGoal({ ...daily, doneCount: 4, doneAmount: 4, trackedDays: 7 })).toEqual({ ratio: 4 / 7, status: "aksıyor" });
+    expect(evaluateGoal({ ...daily, doneCount: 5, doneAmount: 5, trackedDays: 7 }).status).toBe("iyi");
+  });
+
+  it("çok birimli günlük hedefte birim oranına bakar: 7/21 aksıyor", () => {
+    const r = evaluateGoal({ ...daily, target: 3, doneCount: 5, doneAmount: 7, trackedDays: 7 });
+    expect(r.ratio).toBeCloseTo(1 / 3);
+    expect(r.status).toBe("aksıyor");
+  });
+
+  it("bugün eklenmiş, yapılmamış görev 'yeni' sayılır", () => {
+    expect(evaluateGoal({ ...daily, doneCount: 0, doneAmount: 0, trackedDays: 1 }).status).toBe("yeni");
+  });
+
+  it("haftalık: kalan birim kalan güne sığıyorsa yetişir, sığmıyorsa aksıyor", () => {
+    const weekly = { cadence: "WEEKLY" as const, target: 4, doneCount: 5, doneAmount: 5, trackedDays: 7 };
+    expect(evaluateGoal({ ...weekly, weekTotal: 1, daysLeftInWeek: 6 }).status).toBe("yetişir");
+    expect(evaluateGoal({ ...weekly, weekTotal: 1, daysLeftInWeek: 2 }).status).toBe("aksıyor");
+    expect(evaluateGoal({ ...weekly, weekTotal: 4, daysLeftInWeek: 2 }).status).toBe("tamam");
+  });
+
+  it("tek seferlik görevde oran yok", () => {
+    const once = { cadence: "ONCE" as const, target: 1, doneCount: 0, trackedDays: 3, weekTotal: 0, daysLeftInWeek: 6 };
+    expect(evaluateGoal({ ...once, doneAmount: 0 })).toEqual({ ratio: null, status: "bekliyor" });
+    expect(evaluateGoal({ ...once, doneAmount: 1 }).status).toBe("tamam");
+  });
+});
+
+describe("daysLeftInWeek", () => {
+  it("pazartesi 7, pazar 1 (bugün dahil)", () => {
+    expect(daysLeftInWeek(new Date("2026-12-14T00:00:00Z"))).toBe(7);
+    expect(daysLeftInWeek(new Date("2026-12-15T00:00:00Z"))).toBe(6);
+    expect(daysLeftInWeek(new Date("2026-12-20T00:00:00Z"))).toBe(1);
   });
 });

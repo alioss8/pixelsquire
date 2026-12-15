@@ -5,6 +5,8 @@ import { calcGoalStreak } from "./streak";
 import { awardXp, XP_PER_CHECKIN } from "./xp";
 import {
   checkinEffects,
+  daysLeftInWeek,
+  evaluateGoal,
   mergeNote,
   periodStart,
   undoEffects,
@@ -137,23 +139,35 @@ export async function weeklyHistory(userId: string, timezone: string, today: Dat
     return Math.min(7, Math.max(1, days));
   };
 
+  // Bu takvim haftasının pazartesisi her zaman son 7 günün içinde kalır
+  const monday = periodStart("WEEKLY", today)!;
+  const daysLeft = daysLeftInWeek(today);
+
   return {
     from: from.toISOString().slice(0, 10),
     to: today.toISOString().slice(0, 10),
-    goals: goals.map((g) => ({
-      id: g.id,
-      title: g.title,
-      cadence: g.cadence,
-      doneDates: g.checkins.map((c) => c.date.toISOString().slice(0, 10)),
-      doneCount: g.checkins.length,
-      createdDate: formatInTimeZone(g.createdAt, timezone, "yyyy-MM-dd"),
-      trackedDays: trackedDays(g.createdAt),
-      target: g.target,
-      doneAmount: g.checkins.reduce((toplam, c) => toplam + c.amount, 0),
-      notes: g.checkins
-        .filter((c) => c.note)
-        .map((c) => ({ date: c.date.toISOString().slice(0, 10), note: c.note as string })),
-    })),
+    goals: goals.map((g) => {
+      const base = {
+        cadence: g.cadence,
+        target: g.target,
+        doneCount: g.checkins.length,
+        doneAmount: g.checkins.reduce((toplam, c) => toplam + c.amount, 0),
+        trackedDays: trackedDays(g.createdAt),
+        weekTotal: g.checkins.filter((c) => c.date >= monday).reduce((t, c) => t + c.amount, 0),
+        daysLeftInWeek: daysLeft,
+      };
+      return {
+        id: g.id,
+        title: g.title,
+        createdDate: formatInTimeZone(g.createdAt, timezone, "yyyy-MM-dd"),
+        doneDates: g.checkins.map((c) => c.date.toISOString().slice(0, 10)),
+        ...base,
+        ...evaluateGoal(base), // ratio + status: LLM hesap yapmasın, sadece yorumlasın
+        notes: g.checkins
+          .filter((c) => c.note)
+          .map((c) => ({ date: c.date.toISOString().slice(0, 10), note: c.note as string })),
+      };
+    }),
   };
 }
 
