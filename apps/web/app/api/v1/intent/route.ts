@@ -1,10 +1,10 @@
 import { authenticate } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { calcStreak, getStreakHistory } from "@/lib/streak";
-import { awardXp, XP_PER_CHECKIN } from "@/lib/xp";
+import { checkinGoal } from "@/lib/goals";
+import { todayFor } from "@/lib/goals-rules";
 import { CreateGoalInput } from "@pixelsquire/shared";
 import { GoogleGenAI } from "@google/genai";
-import { Prisma } from "@prisma/client";
 import { subDays } from "date-fns";
 import { formatInTimeZone } from "date-fns-tz";
 import { NextRequest } from "next/server";
@@ -144,27 +144,10 @@ export async function POST(request: NextRequest) {
           break;
         }
 
-        const localDateStr = formatInTimeZone(
-          new Date(),
-          device.timezone,
-          "yyyy-MM-dd",
-        );
-        const today = new Date(localDateStr + "T00:00:00Z");
-
-        try {
-          await prisma.checkin.create({ data: { goalId: goal.id, date: today } });
-          if (goal.cadence === "ONCE") {
-            await prisma.goal.update({ where: { id: goal.id }, data: { archivedAt: new Date() } });
-          }
-          await awardXp(device.userId, XP_PER_CHECKIN);
-        } catch (err) {
-          if (!(err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002")) {
-            throw err;
-          }
-        }
+        const result = await checkinGoal(goal, device.userId, todayFor(device.timezone));
 
         const streak = await calcStreak(device.userId);
-        data = { ok: true, goal: goal.title, streak };
+        data = { ok: true, goal: goal.title, amount: result.checkin.amount, target: goal.target, streak };
         break;
       }
 
