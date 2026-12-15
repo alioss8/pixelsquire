@@ -29,10 +29,18 @@ export function progressLine(g: {
   trackedDays: number;
   target: number;
   doneAmount: number;
+  weekTotal?: number;
+  daysLeftInWeek?: number;
 }) {
-  if (g.cadence === "WEEKLY") return `son 7 günde ${g.doneAmount} birim (hedef: haftada ${g.target})`;
+  if (g.cadence === "WEEKLY")
+    return `bu hafta ${g.weekTotal ?? 0}/${g.target} (haftada ${g.daysLeftInWeek ?? "?"} gün kaldı)`;
   const days = `${g.doneCount}/${g.trackedDays} gün`;
   return g.target > 1 ? `${days}, ${g.doneAmount}/${g.target * g.trackedDays} birim` : days;
+}
+
+// "%57 → aksıyor" gibi hazır etiket: model oran hesaplamaz, bunu okur
+export function statusLabel(g: { ratio: number | null; status: string }) {
+  return g.ratio === null ? g.status : `%${Math.round(g.ratio * 100)} → ${g.status}`;
 }
 
 export function describeHistory(h: {
@@ -48,11 +56,15 @@ export function describeHistory(h: {
     target: number;
     doneAmount: number;
     notes: { date: string; note: string }[];
+    weekTotal: number;
+    daysLeftInWeek: number;
+    ratio: number | null;
+    status: string;
   }[];
 }) {
   const lines = h.goals.map(
     (g) =>
-      `${g.title} (${g.cadence}, eklendi: ${g.createdDate}): ${progressLine(g)} — ${g.doneDates.join(", ") || "hiç"}` +
+      `${g.title} (${g.cadence}, eklendi: ${g.createdDate}): ${progressLine(g)} [${statusLabel(g)}] — ${g.doneDates.join(", ") || "hiç"}` +
       (g.notes.length
         ? `\n   notlar: ${g.notes.map((n) => `${n.date}: ${n.note.replace(/\n/g, " / ")}`).join("; ")}`
         : ""),

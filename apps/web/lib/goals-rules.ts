@@ -54,3 +54,43 @@ export function mergeNote(existing: string | null | undefined, incoming: string 
   if (!incoming) return existing ?? null;
   return existing ? `${existing}\n${incoming}` : incoming;
 }
+
+// ---------- Değerlendirme: hesap kodda, yorum LLM'de ----------
+export const GOOD_RATIO = 0.7;
+
+export type GoalStatus = "iyi" | "aksıyor" | "yeni" | "tamam" | "yetişir" | "bekliyor";
+
+// Haftanın bugünden itibaren kalan günü (bugün dahil): pazartesi → 7, pazar → 1
+export function daysLeftInWeek(today: Date): number {
+  return 7 - ((today.getUTCDay() + 6) % 7);
+}
+
+export function evaluateGoal(g: {
+  cadence: Cadence;
+  target: number;
+  doneCount: number; // son 7 günde yapılan gün
+  doneAmount: number; // son 7 günde toplam birim
+  trackedDays: number; // son 7 günden kaçında görev vardı
+  weekTotal: number; // bu takvim haftasındaki toplam birim (WEEKLY için)
+  daysLeftInWeek: number;
+}): { ratio: number | null; status: GoalStatus } {
+  if (g.cadence === "ONCE") {
+    return { ratio: null, status: g.doneAmount > 0 ? "tamam" : "bekliyor" };
+  }
+
+  if (g.cadence === "WEEKLY") {
+    const ratio = Math.min(1, g.weekTotal / g.target);
+    if (g.weekTotal >= g.target) return { ratio, status: "tamam" };
+    const remaining = g.target - g.weekTotal;
+    return { ratio, status: remaining <= g.daysLeftInWeek ? "yetişir" : "aksıyor" };
+  }
+
+  // DAILY: bugün eklenmiş ve henüz yapılmamışsa yargılamıyoruz
+  if (g.trackedDays <= 1 && g.doneAmount === 0) return { ratio: null, status: "yeni" };
+
+  const ratio =
+    g.target > 1
+      ? Math.min(1, g.doneAmount / (g.target * g.trackedDays))
+      : g.doneCount / g.trackedDays;
+  return { ratio, status: ratio >= GOOD_RATIO ? "iyi" : "aksıyor" };
+}

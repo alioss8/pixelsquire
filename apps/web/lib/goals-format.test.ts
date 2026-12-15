@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeGoal, progressLine } from "./goals-format";
+import { describeGoal, progressLine, statusLabel } from "./goals-format";
 
 describe("describeGoal", () => {
   it("haftalık hedefte ilerlemeyi 'bu hafta' ile gösterir", () => {
@@ -14,15 +14,22 @@ describe("describeGoal", () => {
 });
 
 describe("progressLine", () => {
-  it("haftalıkta haftalık hedefe göre yazar", () => {
-    expect(progressLine({ cadence: "WEEKLY", doneCount: 3, trackedDays: 7, target: 4, doneAmount: 3 })).toBe(
-      "son 7 günde 3 birim (hedef: haftada 4)",
-    );
+  it("haftalıkta takvim haftasına göre yazar", () => {
+    expect(
+      progressLine({ cadence: "WEEKLY", doneCount: 5, trackedDays: 7, target: 4, doneAmount: 5, weekTotal: 1, daysLeftInWeek: 6 }),
+    ).toBe("bu hafta 1/4 (haftada 6 gün kaldı)");
   });
 
   it("günlük çok birimli hedefte birim oranı ekler", () => {
     expect(progressLine({ cadence: "DAILY", doneCount: 5, trackedDays: 7, target: 3, doneAmount: 7 })).toBe(
       "5/7 gün, 7/21 birim",
     );
+  });
+});
+
+describe("statusLabel", () => {
+  it("oranı yüzdeye çevirip etiketi ekler", () => {
+    expect(statusLabel({ ratio: 4 / 7, status: "aksıyor" })).toBe("%57 → aksıyor");
+    expect(statusLabel({ ratio: null, status: "yeni" })).toBe("yeni");
   });
 });
