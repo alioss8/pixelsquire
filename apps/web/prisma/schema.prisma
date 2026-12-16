@@ -14,8 +14,10 @@ model User {
   xp        Int      @default(0)
   createdAt DateTime @default(now())
 
-  devices Device[]
-  goals   Goal[]
+  devices     Device[]
+  goals       Goal[]
+  oauthCodes  OAuthCode[]
+  oauthGrants OAuthGrant[]
 }
 
 model Device {
@@ -134,4 +136,41 @@ enum Cadence {
   DAILY
   WEEKLY
   ONCE
+}
+
+// ---------- OAuth 2.1 (remote MCP için) ----------
+// İstemci kaydı CIMD ile: clientId = istemcinin metadata dosyasının HTTPS adresi.
+// Kod ve token'ların kendisi asla saklanmaz, sadece SHA-256 hash'leri.
+
+// /authorize → /token arasındaki tek kullanımlık, kısa ömürlü yetkilendirme kodu
+model OAuthCode {
+  id            String    @id @default(cuid())
+  codeHash      String    @unique
+  userId        String
+  clientId      String // CIMD adresi
+  redirectUri   String // /token'da birebir aynı gelmeli
+  codeChallenge String // PKCE (S256): code_verifier'ın hash'i
+  expiresAt     DateTime // ~10 dakika
+  usedAt        DateTime? // doluysa kod bir daha kabul edilmez
+  createdAt     DateTime  @default(now())
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+}
+
+// Bir istemciye verilmiş izin: access + refresh token çifti.
+// Refresh rotation: her yenilemede iki hash de değişir. İptal = satırı sil.
+model OAuthGrant {
+  id               String    @id @default(cuid())
+  accessHash       String    @unique
+  accessExpiresAt  DateTime // 1 saat
+  refreshHash      String    @unique
+  refreshExpiresAt DateTime // 30 gün
+  userId           String
+  clientId         String
+  lastUsedAt       DateTime?
+  createdAt        DateTime  @default(now())
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, clientId])
 }
