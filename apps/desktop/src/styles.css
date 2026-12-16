@@ -301,3 +301,77 @@ body,
     filter: drop-shadow(0 0 9px #ffc13b);
   }
 }
+
+.quick input {
+  width: 300px;
+  padding: 8px 10px;
+  font: inherit;
+  color: inherit;
+  background: #08060d;
+  border: 3px solid #000;
+  outline: 2px solid #c9a15a;
+  outline-offset: -5px;
+  user-select: text;
+}
+
+.settings-view,
+.settings-view body,
+.settings-view #root {
+  overflow: auto;
+  background: #171321;
+}
+
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  color: #ede4d3;
+  font: 14px 'Segoe UI', sans-serif;
+  user-select: none;
+}
+
+.settings h1 {
+  font-size: 18px;
+}
+
+.settings label,
+.settings fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.settings fieldset {
+  padding: 10px;
+  border: 2px solid #3a2c52;
+}
+
+.settings .check {
+  flex-direction: row;
+  align-items: center;
+}
+
+.settings .line {
+  display: flex;
+  justify-content: space-between;
+}
+
+.settings input:not([type='checkbox']),
+.settings select,
+.settings button {
+  font: inherit;
+  color: inherit;
+  padding: 5px 8px;
+  background: #08060d;
+  border: 2px solid #3a2c52;
+}
+
+.settings input {
+  color-scheme: dark;
+  user-select: text;
+}
+
+.settings small {
+  color: #ff8a80;
+}

@@ -62,7 +62,7 @@ export function useGame(settings: Settings, onClick: () => void) {
 
   const sound = useCallback((name: SoundName) => {
     const sleeping = world.current.brain?.mode === 'sleep'
-    if (shouldPlay({ enabled: settingsRef.current.soundEnabled, silent: false, sleeping })) playSound(name)
+    if (shouldPlay({ enabled: settingsRef.current.soundEnabled, silent: settingsRef.current.silent, sleeping })) playSound(name)
   }, [])
 
   useEffect(

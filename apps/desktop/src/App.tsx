@@ -3,16 +3,20 @@ import { BODY, CENTER_X, FOOT_Y, FRAME_SIZE, SCALE } from './character/sprites'
 import { Confetti } from './components/Confetti'
 import { Effects } from './components/Effects'
 import { QuestPanel } from './components/QuestPanel'
+import { QuickInput } from './components/QuickInput'
 import { SleepCard } from './components/SleepCard'
 import { Sprite } from './components/Sprite'
 import { useBubble } from './game/useBubble'
 import { useGame } from './game/useGame'
+import { useHotkey } from './game/useHotkey'
 import { useQuests, type Celebration } from './game/useQuests'
+import { useSchedule } from './game/useSchedule'
 import { useSession } from './game/useSession'
 import { useStreakCheck } from './game/useStreakCheck'
 import { focusWindow, subscribe } from './platform/bridge'
 import { ARMOR_FILTER, armorTier, hasStreakFire } from './quests/rules'
 import { loadSettings, saveSettings } from './settings'
+import { reactionFor, type IntentResponse } from './talk/rules'
 
 export default function App() {
   const [settings, setSettings] = useState(loadSettings)
@@ -47,15 +51,59 @@ export default function App() {
     say(`Dün "${title}" kaldı. Olur öyle, bugün yeniden başlarız.`)
   })
 
-  const showPanel = panelOpen && loggedIn === true
+  useSchedule({ api, loggedIn, settings, send, say })
+
+  const [quickOpen, setQuickOpen] = useState(false)
+  const [thinking, setThinking] = useState(false)
+  useHotkey(
+    settings.hotkey,
+    () => {
+      if (!loggedIn) return say('Önce giriş yapalım, kral!')
+      send({ type: 'interact' })
+      setPanelOpen(false)
+      setQuickOpen(true)
+      focusWindow()
+    },
+    () => say(`${settings.hotkey} kısayolunu alamadım; ayarlardan değiştir.`),
+  )
+
+  const { refresh: reload } = quests
+  const submitQuick = useCallback(
+    async (text: string) => {
+      setThinking(true)
+      try {
+        const reaction = reactionFor(await api.request<IntentResponse>('/api/v1/intent', { method: 'POST', body: { text } }))
+        say(reaction.text)
+        if (reaction.celebrate) {
+          send({ type: 'checkIn', big: reaction.celebrate.big })
+          setConfetti({ id: Date.now(), big: reaction.celebrate.big })
+          sound(reaction.celebrate.big ? 'goal' : 'checkin')
+        }
+        if (reaction.changed) await reload()
+      } catch (err) {
+        console.error(err)
+        say('Sunucuya ulaşamadım, kral.')
+      } finally {
+        setThinking(false)
+        setQuickOpen(false)
+      }
+    },
+    [api, say, send, sound, reload],
+  )
+
+  const showQuick = quickOpen && loggedIn === true
+  const showPanel = panelOpen && loggedIn === true && !showQuick
   const { refresh } = quests
 
   useEffect(() => {
-    setHold(showPanel)
-    if (!showPanel) return
+    setHold(showPanel || showQuick)
+    if (!showPanel && !showQuick) return
     focusWindow()
-    void refresh()
-    const close = () => setPanelOpen(false)
+    if (showPanel) void refresh()
+    const close = () => {
+      setPanelOpen(false)
+      setQuickOpen(false)
+    }
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape') close()
     }
@@ -65,7 +113,7 @@ export default function App() {
       window.removeEventListener('blur', close)
       window.removeEventListener('keydown', key)
     }
-  }, [showPanel, setHold, refresh])
+  }, [showPanel, showQuick, setHold, refresh])
 
   // Balon çıkınca şövalye "konuşur" (kutlama/üzülme sırasında ayrıca bozmaz)
   useEffect(() => {
@@ -83,6 +131,9 @@ export default function App() {
       }),
     [login, logout],
   )
+
+  // Ayarlar penceresinde yapılan değişiklikler
+  useEffect(() => subscribe('settings-changed', () => setSettings(loadSettings())), [])
 
   const filter = quests.summary ? ARMOR_FILTER[armorTier(quests.summary.level)] : 'none'
   const onFire = quests.goals ? hasStreakFire(quests.goals) : false
@@ -116,6 +167,7 @@ export default function App() {
             {bubble.text}
           </div>
         )}
+        {showQuick && <QuickInput busy={thinking} onSubmit={(t) => void submitQuick(t)} onClose={() => setQuickOpen(false)} />}
         {showPanel && (
           <QuestPanel
             goals={quests.goals}

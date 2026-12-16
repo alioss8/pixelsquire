@@ -33,6 +33,9 @@ Bu dosya Claude Code için yazıldı. **Tek ajan, sırayla:** her kilometre taş
 | Panel kapanışı (M4) | Dışarı tıklama arkadaki pencereye geçtiği için panel, pencere odağı kaybedince (`blur`), Esc ile ya da ✕ ile kapanır |
 | Dünkü kaçırılanlar (M4) | Günde bir kez, uyku saati dışında; yalnızca dünden önce/dün eklenmiş günlük görevler sayılır |
 | Seviye atlama (M4) | Son görülen seviye yerelde saklanır; web/Claude'dan kazanılan seviye de kutlanır |
+| Nöbette mesaj (M5) | Nöbet ve uyku sırasında kendiliğinden mesaj gelmez; ilk mesaj açılıştan ~3 dk sonra |
+| Tek kopya (M5) | `tauri-plugin-single-instance` eklendi: otomatik başlatma + elle açma iki şövalye çıkarmasın |
+| Ayar penceresi (M5) | Ayrı normal pencere; değişiklik anında kaydedilir ve `settings-changed` olayıyla bildirilir |
 
 Tauri eklenti adlarını ve API'lerini yazmadan önce güncel Tauri v2 belgelerinden doğrula (opener, store, http, global-shortcut, autostart, positioner; tepsi ikonu çekirdekte).
 
@@ -45,6 +48,7 @@ Tauri eklenti adlarını ve API'lerini yazmadan önce güncel Tauri v2 belgeleri
 - [ ] Gerçek giriş (M3): M0 merge olduktan sonra prod'a giriş yap, uygulamayı kapatıp aç (giriş hatırlanmalı).
 - [ ] Refresh denemesi (M3): lokalde `apps/web/lib/oauth.ts` içindeki `ACCESS_TTL_MS`'i geçici 30 sn yapıp bekle; panel hâlâ açılmalı. Sonra geri al.
 - [ ] Prod'da dene (M4): check-in, sağ tıkla geri al, kutlama ve zırh rengi.
+- [ ] Prod'da dene (M5): Ctrl+Alt+K ile 'antrenman yaptım', nöbet/uyku saatlerini değiştir, kapatıp aç (korunmalı), 'Windows ile başlat' (kurulu sürümde).
 <!-- ali -->
 
 ---
@@ -137,7 +141,9 @@ Tauri eklenti adlarını ve API'lerini yazmadan önce güncel Tauri v2 belgeleri
 
 ---
 
-## M5 — Konuşma, nöbet, hızlı yazma, ayarlar
+## [x] M5 — Konuşma, nöbet, hızlı yazma, ayarlar
+
+> **Not:** Balonlar, nöbet blokları, Ctrl+Alt+K hızlı yazma ve ayarlar penceresi (autostart dahil) hazır; kurallar testli, arayüz tarayıcıda sahte API ile doğrulandı.
 
 **Branch:** `feat/desktop-talk`
 

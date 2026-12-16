@@ -1,11 +1,17 @@
 // Kalıcı ayarlar: localStorage (ayar penceresi aynı origin'de olduğu için ortak).
 import { DEFAULT_API_BASE, normalizeApiBase } from './auth/flow'
+import type { Block } from './talk/rules'
 
 export type Settings = {
   apiBase: string
   soundEnabled: boolean
   sleepStart: number // dakika
   sleepEnd: number
+  silent: boolean // sessiz mod: ses ve kendiliğinden mesaj yok
+  guardBlocks: Block[]
+  guardWeekdaysOnly: boolean
+  messagesPerHour: number // 0, 1, 2
+  hotkey: string
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -14,6 +20,11 @@ export const DEFAULT_SETTINGS: Settings = {
   soundEnabled: true,
   sleepStart: 23 * 60,
   sleepEnd: 7 * 60,
+  silent: false,
+  guardBlocks: [{ start: 9 * 60 + 30, end: 13 * 60 }],
+  guardWeekdaysOnly: true,
+  messagesPerHour: 1,
+  hotkey: 'Ctrl+Alt+K',
 }
 
 const KEY = 'pixelsquire.settings'

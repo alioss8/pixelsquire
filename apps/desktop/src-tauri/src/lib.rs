@@ -5,8 +5,19 @@ mod tray;
 
 use tauri::Manager;
 
+// tauri.conf.json'daki additionalBrowserArgs ile aynı olmalı
+pub(crate) const BROWSER_ARGS: &str =
+    "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required";
+
 pub fn run() {
     tauri::Builder::default()
+        // İlk eklenti olmalı: ikinci kez açılırsa (ör. otomatik başlatma + elle) yeni şövalye çıkmaz
+        .plugin(tauri_plugin_single_instance::init(|_, _, _| {}))
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            None,
+        ))
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_http::init())
         .manage(overlay::Overlay::default())
