@@ -55,6 +55,7 @@ Tauri eklenti adlarını ve API'lerini yazmadan önce güncel Tauri v2 belgeleri
 - [ ] Prod'da dene (M5): Ctrl+Alt+K ile 'antrenman yaptım', nöbet/uyku saatlerini değiştir, kapatıp aç (korunmalı), 'Windows ile başlat' (kurulu sürümde).
 - [ ] Kurulum dosyası (M6): diğer programları kapatıp `pnpm --filter desktop tauri build` çalıştır, kur, giriş + görevler + parşömeni dene.
 - [ ] Elle dene (M7): pencerelerin üstüne bırak, pencereyi taşı/küçült (düşmeli), aksayan göreve check-in yap (canavar kesilmeli), ayarlardan çılgın modu kapat.
+- [ ] Haftalık değerlendirme gerçek Gemini ile hiç denenmedi (M0): parşömeni lokalde ya da prod'da bir kez açıp metni kontrol et.
 <!-- ali -->
 
 ---
