@@ -26,6 +26,8 @@ const DRAG_THRESHOLD = 4
 export function useGame(settings: Settings, onClick: () => void) {
   const anchorRef = useRef<HTMLDivElement>(null)
   const spinRef = useRef<HTMLDivElement>(null)
+  // Balon, panel, giriş kutusu: şövalyenin üstünde, ekran içinde tutulur
+  const floatRef = useRef<HTMLDivElement>(null)
   const [view, setView] = useState<View>({ mode: 'idle', sprite: 'idle', frame: 0, flip: false, effect: null, inBed: false })
 
   const settingsRef = useRef(settings)
@@ -145,6 +147,13 @@ export function useGame(settings: Settings, onClick: () => void) {
       if (anchorRef.current) anchorRef.current.style.transform = `translate(${w.body.x}px, ${w.body.y - lift}px)`
       if (spinRef.current) spinRef.current.style.transform = w.angle ? `rotate(${w.angle}deg)` : ''
 
+      const float = floatRef.current
+      if (float) {
+        const fx = Math.min(Math.max(w.body.x - float.offsetWidth / 2, 8), width - float.offsetWidth - 8)
+        const fy = Math.max(w.body.y - lift - BODY.height - 12 - float.offsetHeight, 8)
+        float.style.transform = `translate(${Math.round(fx)}px, ${Math.round(fy)}px)`
+      }
+
       const next: View = {
         mode,
         sprite: visual.sprite,
@@ -228,6 +237,7 @@ export function useGame(settings: Settings, onClick: () => void) {
   return {
     anchorRef,
     spinRef,
+    floatRef,
     view,
     world,
     send,

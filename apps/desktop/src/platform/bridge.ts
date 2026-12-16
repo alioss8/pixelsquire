@@ -17,6 +17,10 @@ export function setDragLock(locked: boolean) {
   if (inTauri) void invoke('set_drag_lock', { locked })
 }
 
+export function setAuthMenu(loggedIn: boolean) {
+  if (inTauri) void invoke('set_auth_menu', { loggedIn })
+}
+
 export function onCursor(handler: (p: Point) => void): () => void {
   if (!inTauri) {
     const move = (e: MouseEvent) => handler({ x: e.clientX, y: e.clientY })

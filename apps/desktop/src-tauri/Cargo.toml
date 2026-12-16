@@ -14,6 +14,10 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 tauri = { version = "2", features = ["tray-icon", "macos-private-api"] }
 serde = { version = "1", features = ["derive"] }
+tauri-plugin-opener = "2"
+tauri-plugin-http = "2"
+# İşletim sisteminin anahtar zinciri (Windows Credential Manager / Keychain / keyutils)
+keyring = { version = "3", features = ["windows-native", "apple-native", "linux-native"] }
 
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.61", features = ["Win32_UI_Shell"] }

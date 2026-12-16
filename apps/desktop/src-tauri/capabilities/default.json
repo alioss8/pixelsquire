@@ -3,5 +3,18 @@
   "identifier": "default",
   "description": "Şövalye penceresinin izinleri",
   "windows": ["main"],
-  "permissions": ["core:default"]
+  "permissions": [
+    "core:default",
+    "opener:default",
+    {
+      "identifier": "http:default",
+      "allow": [
+        { "url": "https://pixelsquire-gamma.vercel.app/*" },
+        { "url": "https://pixelsquire-*.vercel.app/*" },
+        { "url": "https://pixelsquire.vercel.app/*" },
+        { "url": "http://localhost:*/*" },
+        { "url": "http://127.0.0.1:*/*" }
+      ]
+    }
+  ]
 }

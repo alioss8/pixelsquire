@@ -27,6 +27,9 @@ Bu dosya Claude Code için yazıldı. **Tek ajan, sırayla:** her kilometre taş
 | Uygulama ikonu (M1) | Kendi `idle.png` sprite'ımızın ilk karesinden üretildi |
 | Ayar saklama (M2) | `localStorage` (ayar penceresi aynı origin'de). Token'lar buraya yazılmaz; anahtar zincirinde durur |
 | Saklambaç durumu (M2) | Plandaki durum listesine `peek` eklendi |
+| Token saklama (M3) | `keyring` 3 (Windows Credential Manager); `tauri-plugin-store` yedeğine gerek olmadı |
+| İzinli API adresleri (M3) | Token'lar yalnızca `pixelsquire*.vercel.app` ve `localhost`/`127.0.0.1` adreslerine gider (ayar + http izin kapsamı). Başka alan adına taşınırsa `flow.ts` ve `capabilities/default.json` güncellenmeli |
+| Geliştirmede API (M3) | `VITE_API_BASE=http://localhost:3000 pnpm --filter desktop tauri dev` veya ayarlar penceresi |
 
 Tauri eklenti adlarını ve API'lerini yazmadan önce güncel Tauri v2 belgelerinden doğrula (opener, store, http, global-shortcut, autostart, positioner; tepsi ikonu çekirdekte).
 
@@ -36,6 +39,8 @@ Tauri eklenti adlarını ve API'lerini yazmadan önce güncel Tauri v2 belgeleri
 
 - [ ] `feat/desktop-server` için PR aç ve merge et (prod'da masaüstü girişi M0 yayına çıkmadan çalışmaz). Sonra prod'da `/clients/desktop.json`'ı tarayıcıda aç.
 - [ ] Elle dene (M2): tut-fırlat, imleci hızlı yaklaştırınca kalkan, gece uyku kartı, 10 dk bekleyince saklambaç, tam ekran video/oyunda saklanma, sesler.
+- [ ] Gerçek giriş (M3): M0 merge olduktan sonra prod'a giriş yap, uygulamayı kapatıp aç (giriş hatırlanmalı).
+- [ ] Refresh denemesi (M3): lokalde `apps/web/lib/oauth.ts` içindeki `ACCESS_TTL_MS`'i geçici 30 sn yapıp bekle; panel hâlâ açılmalı. Sonra geri al.
 <!-- ali -->
 
 ---
@@ -94,7 +99,9 @@ Tauri eklenti adlarını ve API'lerini yazmadan önce güncel Tauri v2 belgeleri
 
 ---
 
-## M3 — Giriş (OAuth loopback)
+## [x] M3 — Giriş (OAuth loopback)
+
+> **Not:** PKCE + loopback girişi, anahtar zinciri, 401→refresh istemcisi ve giriş balonları hazır; akış birim testlerle doğrulandı, gerçek tarayıcı girişi henüz denenmedi.
 
 **Branch:** `feat/desktop-auth`
 
