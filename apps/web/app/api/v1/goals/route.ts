@@ -1,4 +1,4 @@
-import { authenticate } from "@/lib/auth";
+import { authenticateRequest } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { CreateGoalInput } from "@pixelsquire/shared";
 import { listGoals } from "@/lib/goals";
@@ -6,8 +6,8 @@ import { todayFor } from "@/lib/goals-rules";
 import { NextRequest } from "next/server";
 
 export async function POST(request: NextRequest) {
-  const device = await authenticate(request);
-  if (!device) {
+  const auth = await authenticateRequest(request);
+  if (!auth) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
 
@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
       title: title,
       cadence: cadence,
       ...(target ? { target } : {}),
-      userId: device.userId,
+      userId: auth.userId,
     },
   });
 
@@ -41,8 +41,8 @@ export async function POST(request: NextRequest) {
 }
 
 export async function GET(request: NextRequest) {
-  const device = await authenticate(request);
-  if (!device) return Response.json({ error: "unauthorized" }, { status: 401 });
+  const auth = await authenticateRequest(request);
+  if (!auth) return Response.json({ error: "unauthorized" }, { status: 401 });
 
-  return Response.json(await listGoals(device.userId, todayFor(device.timezone)), { status: 200 });
+  return Response.json(await listGoals(auth.userId, todayFor(auth.timezone)), { status: 200 });
 }

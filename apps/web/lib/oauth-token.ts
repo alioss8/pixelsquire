@@ -103,11 +103,13 @@ export async function verifyAccessToken(token: string) {
   if (!grant.lastUsedAt || Date.now() - grant.lastUsedAt.getTime() > 60_000) {
     await prisma.oAuthGrant.update({ where: { id: grant.id }, data: { lastUsedAt: new Date() } });
   }
+  const { devices, ...user } = grant.user;
   return {
     grantId: grant.id,
     clientId: grant.clientId,
     userId: grant.userId,
+    user,
     // Saat dilimi kullanıcının son cihazından (yoksa İstanbul)
-    timezone: grant.user.devices[0]?.timezone ?? "Europe/Istanbul",
+    timezone: devices[0]?.timezone ?? "Europe/Istanbul",
   };
 }

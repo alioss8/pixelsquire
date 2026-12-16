@@ -1,6 +1,9 @@
 import { randomBytes, createHash, timingSafeEqual } from "crypto";
 import { prisma } from "./db";
 import { NextRequest } from "next/server";
+import type { User } from "@prisma/client";
+import { parseCredential } from "./auth-rules";
+import { verifyAccessToken } from "./oauth-token";
 
 const hash = (s: string) => createHash("sha256").update(s).digest("hex");
 
@@ -63,4 +66,31 @@ export async function authenticate(request: NextRequest) {
     token = request.cookies.get("token")?.value ?? null;
   }
   return authenticateToken(token);
+}
+
+export type AuthContext = {
+  userId: string;
+  timezone: string;
+  user: User;
+  deviceId: string | null; // OAuth ile gelince null: cihaza bağlı işler yapılamaz
+};
+
+// REST için ortak giriş: cihaz token'ı, MCP API anahtarı veya OAuth access token'ı (masaüstü pet).
+export async function authenticateRequest(request: NextRequest): Promise<AuthContext | null> {
+  const credential = parseCredential(
+    request.headers.get("authorization"),
+    request.cookies.get("token")?.value ?? null,
+  );
+  if (!credential) return null;
+
+  const fromDevice = (d: Awaited<ReturnType<typeof authenticateToken>>): AuthContext | null =>
+    d && { userId: d.userId, timezone: d.timezone, user: d.user, deviceId: d.id };
+
+  if (credential.kind === "device") return fromDevice(await authenticateToken(credential.token));
+
+  const viaApiKey = await authenticateApiKey(credential.token);
+  if (viaApiKey) return fromDevice(viaApiKey);
+
+  const oauth = await verifyAccessToken(credential.token);
+  return oauth && { userId: oauth.userId, timezone: oauth.timezone, user: oauth.user, deviceId: null };
 }

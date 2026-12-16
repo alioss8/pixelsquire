@@ -1,4 +1,4 @@
-import { authenticate } from "@/lib/auth";
+import { authenticateRequest } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { checkinGoal, undoCheckin } from "@/lib/goals";
 import { todayFor } from "@/lib/goals-rules";
@@ -9,14 +9,14 @@ import { NextRequest } from "next/server";
 type Ctx = { params: Promise<{ id: string }> };
 
 export async function POST(request: NextRequest, { params }: Ctx) {
-  const device = await authenticate(request);
-  if (!device) {
+  const auth = await authenticateRequest(request);
+  if (!auth) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
 
   const { id } = await params;
   const goal = await prisma.goal.findFirst({
-    where: { id, userId: device.userId },
+    where: { id, userId: auth.userId },
   });
   if (!goal) {
     return Response.json({ error: "goal not found" }, { status: 404 });
@@ -29,8 +29,8 @@ export async function POST(request: NextRequest, { params }: Ctx) {
     return Response.json({ error: "invalid input", details: parsed.error.flatten() }, { status: 400 });
   }
 
-  const result = await checkinGoal(goal, device.userId, todayFor(device.timezone), parsed.data.note);
-  const xp = result.xp ?? device.user.xp;
+  const result = await checkinGoal(goal, auth.userId, todayFor(auth.timezone), parsed.data.note);
+  const xp = result.xp ?? auth.user.xp;
 
   return Response.json(
     {
@@ -48,21 +48,21 @@ export async function POST(request: NextRequest, { params }: Ctx) {
 }
 
 export async function DELETE(request: NextRequest, { params }: Ctx) {
-  const device = await authenticate(request);
-  if (!device) {
+  const auth = await authenticateRequest(request);
+  if (!auth) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
 
   const { id } = await params;
   const goal = await prisma.goal.findFirst({
-    where: { id, userId: device.userId },
+    where: { id, userId: auth.userId },
   });
   if (!goal) {
     return Response.json({ error: "goal not found" }, { status: 404 });
   }
 
-  const result = await undoCheckin(goal, device.userId, todayFor(device.timezone));
-  const xp = result.xp ?? device.user.xp;
+  const result = await undoCheckin(goal, auth.userId, todayFor(auth.timezone));
+  const xp = result.xp ?? auth.user.xp;
 
   return Response.json({ ok: true, xp, level: levelFromXp(xp) });
 }
