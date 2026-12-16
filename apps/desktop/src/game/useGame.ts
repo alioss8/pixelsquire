@@ -6,7 +6,7 @@ import { initialBrain, NEAR_DISTANCE, step, type Brain, type BrainEvent, type Mo
 import { steer } from '../character/motion'
 import { createBody, launch, releaseVelocity, stepBody, type Platform, type Sample } from '../character/physics'
 import { chooseClimb, climbPlan, platformsFrom, type WinRect } from '../character/platforms'
-import { BODY, frameAt, SPRITES, type SpriteName } from '../character/sprites'
+import { frameAt, metricsFor, snap, SPRITES, type SpriteName } from '../character/sprites'
 import { visualFor, type Effect } from '../character/visuals'
 import { onCursor, setChaos, setDragLock, setHitRects, subscribe, type Rect } from '../platform/bridge'
 import type { Settings } from '../settings'
@@ -23,6 +23,9 @@ export type View = {
 
 const FRAME_MS = 33 // ~30 fps yeter; boşta CPU'yu düşük tutar
 const DRAG_THRESHOLD = 4
+
+// Ayar değişince bir sonraki karede yeni boyut geçerli olur
+const metrics = (settings: Settings) => metricsFor(settings.size, window.devicePixelRatio)
 
 export function useGame(settings: Settings, onClick: () => void) {
   const anchorRef = useRef<HTMLDivElement>(null)
@@ -107,7 +110,7 @@ export function useGame(settings: Settings, onClick: () => void) {
       onCursor(({ x, y }) => {
         const w = world.current
         const now = performance.now()
-        const distance = Math.hypot(x - w.body.x, y - (w.body.y - BODY.height / 2))
+        const distance = Math.hypot(x - w.body.x, y - (w.body.y - metrics(settingsRef.current).body.height / 2))
         const dt = Math.max((now - w.cursor.t) / 1000, 0.016)
         w.cursor = { x, y, t: now, distance, speed: (w.cursor.distance - distance) / dt }
       }),
@@ -128,6 +131,7 @@ export function useGame(settings: Settings, onClick: () => void) {
       const w = world.current
       const width = window.innerWidth
       const ground = window.innerHeight
+      const { body: BODY, k } = metrics(settingsRef.current)
       const half = BODY.width / 2
       const wallNow = Date.now()
       w.brain ??= initialBrain(wallNow, wallNow & 0xffff)
@@ -183,6 +187,7 @@ export function useGame(settings: Settings, onClick: () => void) {
             cursorX: w.cursor.x,
             sleepX: width - SLEEP_CARD.width + SLEEP_CARD.bedX,
             cursorNear: w.cursor.distance <= NEAR_DISTANCE,
+            halfWidth: half,
             target: w.target,
             dtMs: dt,
           })
@@ -215,7 +220,7 @@ export function useGame(settings: Settings, onClick: () => void) {
 
       const lift = inBed ? SLEEP_CARD.lift : 0
       if (anchorRef.current)
-        anchorRef.current.style.transform = `translate(${w.body.x}px, ${w.body.y - lift + (visual.offsetY ?? 0)}px)`
+        anchorRef.current.style.transform = `translate(${snap(w.body.x, window.devicePixelRatio)}px, ${snap(w.body.y - lift + (visual.offsetY ?? 0) * k, window.devicePixelRatio)}px)`
       if (spinRef.current) spinRef.current.style.transform = w.angle ? `rotate(${w.angle}deg)` : ''
 
       const float = floatRef.current
@@ -272,6 +277,7 @@ export function useGame(settings: Settings, onClick: () => void) {
       }
       d.samples.push({ x: e.clientX, y: e.clientY, t: performance.now() })
       if (d.samples.length > 20) d.samples.shift()
+      const { body: BODY } = metrics(settingsRef.current)
       const half = BODY.width / 2
       w.body = {
         ...w.body,

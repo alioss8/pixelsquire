@@ -1,4 +1,6 @@
-// Kodla çizilmiş özgün 16×16 pixel balçık (3× ölçek)
+// Kodla çizilmiş özgün 16×16 pixel balçık (büyük boyutta 3× ölçek)
+import { MONSTER_SIZE } from '../monsters/rules'
+
 const ROWS = [
   '................',
   '................',
@@ -21,7 +23,7 @@ const COLORS: Record<string, string> = { '#': '#1a1020', g: '#6abe30', G: '#b8f2
 
 export function Slime() {
   return (
-    <svg width="48" height="48" viewBox="0 0 16 16" shapeRendering="crispEdges">
+    <svg width="100%" height="100%" viewBox="0 0 16 16" shapeRendering="crispEdges">
       {ROWS.flatMap((row, y) =>
         [...row].map((c, x) => (COLORS[c] ? <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" fill={COLORS[c]} /> : null)),
       )}
@@ -29,13 +31,14 @@ export function Slime() {
   )
 }
 
-export function MonsterSprite({ title, x, dying }: { title: string; x: number; dying: boolean }) {
+export function MonsterSprite({ title, x, k, dying }: { title: string; x: number; k: number; dying: boolean }) {
+  const size = MONSTER_SIZE * k
   return (
-    <div data-hit={dying ? undefined : true} className={dying ? 'monster dying' : 'monster'} style={{ left: x - 24 }}>
+    <div data-hit={dying ? undefined : true} className={dying ? 'monster dying' : 'monster'} style={{ left: x - size / 2, width: size, height: size, '--k': k } as React.CSSProperties}>
       <span className="monster-name">{title}</span>
       {dying ? (
         Array.from({ length: 12 }, (_, i) => (
-          <i key={i} style={{ '--dx': `${Math.cos(i / 1.9) * 44}px`, '--dy': `${Math.sin(i / 1.9) * 44 - 16}px` } as React.CSSProperties} />
+          <i key={i} style={{ '--dx': `${Math.cos(i / 1.9) * 44 * k}px`, '--dy': `${(Math.sin(i / 1.9) * 44 - 16) * k}px` } as React.CSSProperties} />
         ))
       ) : (
         <Slime />

@@ -17,6 +17,7 @@ export type SteerInput = {
   cursorX: number
   sleepX: number
   cursorNear: boolean
+  halfWidth: number // gövdenin yarısı: saklanırken ne kadar dışarı kaçacağı
   target?: number | null // zorunlu hedef (canavar, tırmanma noktası, parşömen)
   dtMs?: number // bu karenin süresi: yavaş karede hedefi aşıp geri dönmesin
 }
@@ -34,7 +35,7 @@ export function steer(i: SteerInput): Steer {
   if (i.mode === 'peek') {
     // Yakın kenardan yarısı dışarıda kafa uzatır; imleç gelince saklanır
     const left = i.x < i.width / 2
-    const out = i.cursorNear ? 70 : 0
+    const out = i.cursorNear ? i.halfWidth + 22 : 0 // 22: "vardım" toleransından (16 px) büyük olmalı
     const s = toward(i.x, left ? -out : i.width + out, i.cursorNear ? RUN_SPEED : HURRY_SPEED, i.dir, dt)
     return s.arrived ? { ...s, dir: left ? 1 : -1 } : s
   }

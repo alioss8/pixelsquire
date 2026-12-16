@@ -13,4 +13,8 @@ export function monstersFrom(history: History, slain: string[]): Monster[] {
     .map((g) => ({ id: g.id, title: g.title }))
 }
 
-export const monsterX = (index: number, width: number) => width - 40 - index * 64
+// k: boyut oranı (metricsFor). Aralıklar canavarla birlikte küçülür.
+export const MONSTER_SIZE = 48
+export const monsterX = (index: number, width: number, k: number) => width - (40 + index * 64) * k
+// Şövalyenin kılıç savurmak için canavarın solunda durduğu yer
+export const strikeX = (index: number, width: number, k: number) => monsterX(index, width, k) - 70 * k

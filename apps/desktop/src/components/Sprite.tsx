@@ -5,13 +5,13 @@ type Props = {
   name: SpriteName
   frame: number
   flip?: boolean
-  scale?: number
+  scale: number
   style?: CSSProperties
 }
 
 // Tek kare çizer; kare zamanlamasını çağıran taraf (oyun döngüsü) yapar.
 export const Sprite = forwardRef<HTMLDivElement, Props>(function Sprite(
-  { name, frame, flip = false, scale = 2, style },
+  { name, frame, flip = false, scale, style },
   ref,
 ) {
   const sheet = SPRITES[name]

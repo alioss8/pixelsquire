@@ -1,5 +1,6 @@
 // Kalıcı ayarlar: localStorage (ayar penceresi aynı origin'de olduğu için ortak).
 import { DEFAULT_API_BASE, normalizeApiBase } from './auth/flow'
+import type { KnightSize } from './character/sprites'
 import type { Block } from './talk/rules'
 
 export type Settings = {
@@ -13,6 +14,7 @@ export type Settings = {
   messagesPerHour: number // 0, 1, 2
   hotkey: string
   chaos: boolean // çılgın mod: pencere tırmanışı ve görev canavarları
+  size: KnightSize // şövalye ve canavar boyutu
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -27,6 +29,7 @@ export const DEFAULT_SETTINGS: Settings = {
   messagesPerHour: 1,
   hotkey: 'Ctrl+Alt+K',
   chaos: true,
+  size: 'small',
 }
 
 const KEY = 'pixelsquire.settings'
@@ -35,6 +38,7 @@ export function parseSettings(raw: string | null): Settings {
   try {
     const data = raw ? (JSON.parse(raw) as Partial<Settings>) : {}
     const merged = { ...DEFAULT_SETTINGS, ...data }
+    if (!['small', 'medium', 'large'].includes(merged.size)) merged.size = DEFAULT_SETTINGS.size
     return { ...merged, apiBase: normalizeApiBase(merged.apiBase) ?? DEFAULT_SETTINGS.apiBase }
   } catch {
     return { ...DEFAULT_SETTINGS }

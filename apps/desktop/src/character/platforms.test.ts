@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { createBody, launch, stepBody } from './physics'
+import { metricsFor } from './sprites'
 import { chooseClimb, climbPlan, platformsFrom, type WinRect } from './platforms'
 
 const screen = { width: 1920, ground: 1040 }
 const win = (id: string, x: number, y: number, w: number, h: number): WinRect => ({ id, x, y, w, h, active: false })
-const of = (...w: WinRect[]) => platformsFrom(w, screen, 100, 96)
+const { body: large } = metricsFor('large', 1)
+const { body: small } = metricsFor('small', 1)
+const of = (...w: WinRect[]) => platformsFrom(w, screen, large.height, large.width)
 
 describe('platformsFrom', () => {
   it('pencerenin üst kenarını platform yapar, ekrana kırpar', () => {
@@ -27,6 +30,14 @@ describe('platformsFrom', () => {
   it('büyütülmüş pencere arkasındakileri tamamen gizler; dar parçalar atılır', () => {
     expect(of(win('max', 0, 0, 1920, 1040), win('b', 100, 300, 500, 300))).toEqual([])
     expect(of(win('top', 150, 200, 800, 400), win('b', 100, 300, 500, 300)).map((p) => p.id)).toEqual(['top'])
+  })
+})
+
+describe('boyut', () => {
+  it('küçük şövalye daha dar ve daha yüksekteki kenarlarda da yürür', () => {
+    const windows = [win('dar', 100, 300, 60, 200), win('tepe', 500, 60, 400, 200)]
+    expect(platformsFrom(windows, screen, large.height, large.width)).toEqual([])
+    expect(platformsFrom(windows, screen, small.height, small.width).map((p) => p.id)).toEqual(['dar', 'tepe'])
   })
 })
 

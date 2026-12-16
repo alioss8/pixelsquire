@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { History } from '../quests/types'
-import { monstersFrom } from './rules'
+import { monstersFrom, monsterX, strikeX } from './rules'
 
 const goal = (id: string, status: string) => ({ id, title: id, cadence: 'DAILY' as const, createdDate: '', doneDates: [], status })
 
@@ -14,5 +14,12 @@ describe('monstersFrom', () => {
   })
   it('bugün kesilen geri gelmez', () => {
     expect(monstersFrom(history, ['a']).map((m) => m.id)).toEqual(['c', 'e', 'f'])
+  })
+})
+
+describe('canavar yerleşimi', () => {
+  it('aralık ve vuruş mesafesi boyutla birlikte küçülür', () => {
+    expect([monsterX(0, 1000, 1), monsterX(1, 1000, 1), strikeX(0, 1000, 1)]).toEqual([960, 896, 890])
+    expect([monsterX(0, 1000, 0.5), monsterX(1, 1000, 0.5), strikeX(0, 1000, 0.5)]).toEqual([980, 948, 945])
   })
 })

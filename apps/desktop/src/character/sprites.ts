@@ -1,6 +1,5 @@
 // Sprite sayfaları: yatay şerit, kare 96×96. Kaynak: apps/web/public/sprites.
 export const FRAME_SIZE = 96
-export const SCALE = 2
 
 export const SPRITES = {
   idle: { file: 'idle', frames: 9 },
@@ -16,8 +15,24 @@ export type SpriteName = keyof typeof SPRITES
 export const FOOT_Y = 71
 export const CENTER_X = 46
 
-// Şövalyenin gövde kutusu (ekran pikseli): tıklama ve çarpışma için
-export const BODY = { width: 48 * SCALE, height: 50 * SCALE } as const
+export type KnightSize = 'small' | 'medium' | 'large'
+
+// Büyük = özgün tasarım (sprite pikseli 2 CSS pikseli); diğerleri onun oranı
+const SIZE_FACTOR: Record<KnightSize, number> = { small: 0.6, medium: 0.8, large: 1 }
+
+// Boyuta bağlı her ölçü buradan çıkar (saf). dpr = ekran ölçeklemesi (devicePixelRatio).
+// Keskinlik için sprite pikseli, ekran (fiziksel) pikselinin en yakın yarım katına oturur.
+export function metricsFor(size: KnightSize, dpr: number) {
+  const scale = Math.max(1, Math.round(2 * SIZE_FACTOR[size] * dpr * 2) / 2) / dpr
+  return {
+    scale, // sprite pikseli → CSS pikseli
+    k: scale / 2, // özgün tasarıma göre oran: efektler ve canavarlar bununla küçülür
+    body: { width: 48 * scale, height: 50 * scale }, // gövde kutusu: tıklama ve çarpışma
+  }
+}
+
+// CSS pikselini tam ekran pikseline oturtur (yarım pikselde çizim bulanmasın)
+export const snap = (v: number, dpr: number) => Math.round(v * dpr) / dpr
 
 // Zamana göre kare numarası (saf)
 export function frameAt(timeMs: number, fps: number, frames: number) {

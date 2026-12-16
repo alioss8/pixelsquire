@@ -73,6 +73,15 @@ export default function SettingsApp() {
       </label>
 
       <label>
+        Boyut
+        <select value={s.size} onChange={(e) => update({ size: e.target.value as Settings['size'] })}>
+          <option value="small">Küçük</option>
+          <option value="medium">Orta</option>
+          <option value="large">Büyük</option>
+        </select>
+      </label>
+
+      <label>
         Mesaj sıklığı
         <select value={s.messagesPerHour} onChange={(e) => update({ messagesPerHour: Number(e.target.value) })}>
           <option value={0}>Kapalı</option>

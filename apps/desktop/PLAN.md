@@ -40,6 +40,8 @@ Bu dosya Claude Code için yazıldı. **Tek ajan, sırayla:** her kilometre taş
 | Oturma tetiği (M7) | Klavye dinlenmez (gizlilik); aktif pencere 30+ sn değişmediyse bazen tırmanıp oturur |
 | Tırmanma (M7) | Pencerenin altına yürüyüp tek dikey sıçrayışla çıkar. Başlıksız, araç, tıklanamaz, küçültülmüş ve kabuk pencereleri platform sayılmaz |
 | Canavarlar (M7) | Kesilen canavar o gün geri gelmez (durum hâlâ 'aksıyor' olsa da); uyku kartı açıkken gizlenir |
+| Boyut | Ayarlarda Küçük (varsayılan, ×0,6) / Orta (×0,8) / Büyük (×1 = eski 2× ölçek). Yalnızca tam sayı ölçek üç boyuta yetmiyor (%100 ekranda 2× ile 1× arasında değer yok), bu yüzden sprite pikseli **fiziksel ekran pikselinin en yakın yarım katına** oturtulur: %100 → 1 / 1,5 / 2; %125 → 1,5 / 2 / 2,5; %150 → 2 / 2,5 / 3. Küçük, ekran ölçeklemesine göre eski boyutun %50–67'sidir. Yarım katlarda bulanıklık olmaz (`pixelated`) ama piksel genişlikleri dönüşümlü 1–2 px değişir |
+| Boyutla küçülenler | Gövde/tıklama kutusu, platformlar, saklanma mesafesi, canavarlar (boy, aralık, vuruş mesafesi) ve şövalyenin efektleri (`metricsFor`, `src/character/sprites.ts`). Balon, panel, uyku kartı, yürüme hızları ve imleç yakınlık yarıçapı değişmez |
 
 Tauri eklenti adlarını ve API'lerini yazmadan önce güncel Tauri v2 belgelerinden doğrula (opener, store, http, global-shortcut, autostart, positioner; tepsi ikonu çekirdekte).
 

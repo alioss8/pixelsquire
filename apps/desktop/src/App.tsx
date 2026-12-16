@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { BODY, CENTER_X, FOOT_Y, FRAME_SIZE, SCALE } from './character/sprites'
+import { CENTER_X, FOOT_Y, FRAME_SIZE, metricsFor, snap } from './character/sprites'
 import { Confetti } from './components/Confetti'
 import { Effects } from './components/Effects'
 import { MonsterSprite } from './components/Monster'
@@ -45,6 +45,7 @@ export default function App() {
     api,
     enabled: settings.chaos && loggedIn === true,
     walkTo,
+    size: settings.size,
     onSlash: () => {
       send({ type: 'checkIn' })
       setSlash(Date.now())
@@ -81,7 +82,7 @@ export default function App() {
         sound('blip')
         say('Haftanın raporu hazır', 60_000)
       },
-      window.innerWidth + BODY.width,
+      window.innerWidth + metricsFor(settings.size, window.devicePixelRatio).body.width,
     )
   })
   const { open: openScroll } = scroll
@@ -181,6 +182,8 @@ export default function App() {
   // Ayarlar penceresinde yapılan değişiklikler
   useEffect(() => subscribe('settings-changed', () => setSettings(loadSettings())), [])
 
+  const dpr = window.devicePixelRatio
+  const { scale, k, body } = metricsFor(settings.size, dpr)
   const filter = quests.summary ? ARMOR_FILTER[armorTier(quests.summary.level)] : 'none'
   const onFire = quests.goals ? hasStreakFire(quests.goals) : false
 
@@ -188,26 +191,36 @@ export default function App() {
     <>
       {view.mode === 'sleep' && <SleepCard />}
       {view.mode !== 'sleep' &&
-        monsters.map((m, i) => <MonsterSprite key={m.id} title={m.title} dying={m.dying} x={monsterX(i, window.innerWidth)} />)}
+        monsters.map((m, i) => (
+          <MonsterSprite key={m.id} title={m.title} dying={m.dying} x={monsterX(i, window.innerWidth, k)} k={k} />
+        ))}
       <div ref={anchorRef} className="knight">
         <div className={onFire ? 'streak-fire' : undefined}>
-          <div ref={spinRef} className="spin">
+          <div ref={spinRef} className="spin" style={{ transformOrigin: `0 ${-24 * scale}px` }}>
             <Sprite
               name={view.sprite}
               frame={view.frame}
               flip={view.flip}
-              style={{ left: -(view.flip ? FRAME_SIZE - CENTER_X : CENTER_X) * SCALE, top: -FOOT_Y * SCALE, filter }}
+              scale={scale}
+              style={{
+                left: -snap((view.flip ? FRAME_SIZE - CENTER_X : CENTER_X) * scale, dpr),
+                top: -snap(FOOT_Y * scale, dpr),
+                filter,
+              }}
             />
           </div>
         </div>
-        <Effects effect={view.effect} flip={view.flip} />
-        {scroll.state.kind === 'waiting' && <HeldScroll flip={view.flip} />}
-        {slash > 0 && <div key={slash} className={view.flip ? 'slash flip' : 'slash'} />}
-        {confetti && <Confetti key={confetti.id} big={confetti.big} />}
+        {/* Efektler özgün boyuta göre çizili: ayaklar (0,0) merkezli tek ölçekle küçülür */}
+        <div className="gear" style={{ transform: `scale(${k})` }}>
+          <Effects effect={view.effect} flip={view.flip} />
+          {scroll.state.kind === 'waiting' && <HeldScroll flip={view.flip} />}
+          {slash > 0 && <div key={slash} className={view.flip ? 'slash flip' : 'slash'} />}
+          {confetti && <Confetti key={confetti.id} big={confetti.big} />}
+        </div>
         <div
           data-hit
           className="hitbox"
-          style={{ left: -BODY.width / 2, top: -BODY.height, width: BODY.width, height: BODY.height }}
+          style={{ left: -body.width / 2, top: -body.height, width: body.width, height: body.height }}
           {...pointer}
         />
       </div>

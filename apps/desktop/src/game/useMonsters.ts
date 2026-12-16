@@ -1,7 +1,8 @@
 // Canavarları saatte bir yeniler; check-in gelen canavara şövalyeyi koşturur.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ApiClient } from '../api/client'
-import { monstersFrom, monsterX, type Monster } from '../monsters/rules'
+import { metricsFor, type KnightSize } from '../character/sprites'
+import { monstersFrom, strikeX, type Monster } from '../monsters/rules'
 import type { History } from '../quests/types'
 
 const REFRESH_MS = 60 * 60_000
@@ -25,6 +26,7 @@ export function useMonsters(deps: {
   enabled: boolean
   walkTo: (x: number, onArrive: () => void, from?: number, face?: 1 | -1) => void
   onSlash: () => void
+  size: KnightSize
 }) {
   const { api, enabled } = deps
   const [monsters, setMonsters] = useState<LiveMonster[]>([])
@@ -65,7 +67,8 @@ export function useMonsters(deps: {
       }, POOF_MS)
     }
     const timeout = window.setTimeout(strike, ATTACK_TIMEOUT_MS) // yol kesilirse (uyku vb.) yine de puf
-    depsRef.current.walkTo(monsterX(index, window.innerWidth) - 70, strike, undefined, 1)
+    const { k } = metricsFor(depsRef.current.size, window.devicePixelRatio)
+    depsRef.current.walkTo(strikeX(index, window.innerWidth, k), strike, undefined, 1)
   }, [put])
   useEffect(() => {
     nextRef.current = next
