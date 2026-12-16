@@ -3,6 +3,8 @@
 import { createMcpHandler, withMcpAuth } from "mcp-handler";
 import { z } from "zod";
 import { authenticateToken } from "@/lib/auth";
+import { MCP_SCOPE } from "@/lib/oauth-metadata";
+import { verifyAccessToken } from "@/lib/oauth-token";
 import { prisma } from "@/lib/db";
 import { WEEKLY_REVIEW_PROMPT } from "@/lib/coach-prompt";
 import {
@@ -163,14 +165,30 @@ const handler = createMcpHandler(
   { basePath: "/api", maxDuration: 60 },
 );
 
+// İki tür token kabul ediliyor:
+// - Cihaz token'ı ("deviceId.secret"): Python ajanı, Inspector
+// - OAuth access token'ı (noktasız): claude.ai custom connector, Duet
 const verifyToken = async (_req: Request, bearerToken?: string) => {
-  const device = await authenticateToken(bearerToken ?? null);
-  if (!device) return undefined;
+  if (!bearerToken) return undefined;
+
+  if (bearerToken.includes(".")) {
+    const device = await authenticateToken(bearerToken);
+    if (!device) return undefined;
+    return {
+      token: bearerToken,
+      clientId: device.id,
+      scopes: [],
+      extra: { userId: device.userId, timezone: device.timezone },
+    };
+  }
+
+  const oauth = await verifyAccessToken(bearerToken);
+  if (!oauth) return undefined; // 401 + WWW-Authenticate → istemci refresh ya da yeniden yetkilendirme yapar
   return {
-    token: bearerToken!,
-    clientId: device.id,
-    scopes: [],
-    extra: { userId: device.userId, timezone: device.timezone },
+    token: bearerToken,
+    clientId: oauth.clientId,
+    scopes: [MCP_SCOPE],
+    extra: { userId: oauth.userId, timezone: oauth.timezone },
   };
 };
 
