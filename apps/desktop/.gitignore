@@ -1,0 +1,4 @@
+dist
+public/sprites
+src-tauri/target
+src-tauri/gen

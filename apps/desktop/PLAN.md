@@ -22,12 +22,24 @@ Bu dosya Claude Code için yazıldı. **Tek ajan, sırayla:** her kilometre taş
 | Ses | **8-bit, dosyasız:** Web Audio ile kodda sentezlenir (jsfxr tarzı, kendi küçük sentezleyicimiz `src/audio/sfx.ts`). Sesler: adım yok (rahatsız eder); zıplama/düşme, yere çarpma, kesme, check-in melodisi, hedef doldu, seviye atlama fanfarı, balon bip, üzgün iniş, parşömen açılma. Varsayılan ses kısık; sessiz modda ve uyku saatlerinde çalmaz |
 | Sahneler | Mevcut arka planlar: `apps/web/public/sprites/scene-camp.png` (gece kamp ateşi + çadır, 1254²), `scene-forest.png` (gündüz orman, 2508×1254), `scene-castle.png`, `public/scenes/layer-*.png` (kale katmanları). Şeffaf değiller: **çerçeveli sahne kartı** olarak kullan (pixel çerçeveli, köşeleri yuvarlatılmamış kart). Görev panosu arka planı gündüz orman / gece kamp; uyku kartı = kamp sahnesinden kırpılmış ateş + çadır bölümü; parşömen = kale |
 | Durum makinesi ve fizik | Saf TS, Vitest ile testli (`src/character/machine.ts`, `src/character/physics.ts`). React sadece çizer |
+| Tıklama geçirgenliği (M1) | Ön yüz tıklanabilir dikdörtgenleri bildirir, Rust imleci 30 ms'de bir yoklayıp geçirgenliği açar/kapatır ve konumu `cursor` olayıyla geri yollar |
+| Sprite kopyası (M1) | Vite eklentisi build/dev sırasında `apps/web/public/sprites`'tan `public/sprites`'a kopyalar (git dışı). CI'daki `pnpm turbo build` yalnızca Vite derler, Rust derlemez |
+| Uygulama ikonu (M1) | Kendi `idle.png` sprite'ımızın ilk karesinden üretildi |
 
 Tauri eklenti adlarını ve API'lerini yazmadan önce güncel Tauri v2 belgelerinden doğrula (opener, store, http, global-shortcut, autostart, positioner; tepsi ikonu çekirdekte).
 
 ---
 
-## M0 — Sunucu hazırlığı (`apps/web`)
+## Ali'ye kalanlar
+
+- [ ] `feat/desktop-server` için PR aç ve merge et (prod'da masaüstü girişi M0 yayına çıkmadan çalışmaz). Sonra prod'da `/clients/desktop.json`'ı tarayıcıda aç.
+<!-- ali -->
+
+---
+
+## [x] M0 — Sunucu hazırlığı (`apps/web`)
+
+> **Not:** `feat/desktop-server` branch'inde tamamlandı ve push edildi; `gh` kurulu olmadığı için PR açılmadı.
 
 **Branch:** `feat/desktop-server`
 
@@ -43,7 +55,9 @@ Tauri eklenti adlarını ve API'lerini yazmadan önce güncel Tauri v2 belgeleri
 
 ---
 
-## M1 — Tauri iskeleti ve yürüyen şövalye
+## [x] M1 — Tauri iskeleti ve yürüyen şövalye
+
+> **Not:** Tauri 2.13 kabuk, çalışma alanı katmanı, tıklama geçirgenliği, tepsi ve yürüyen şövalye hazır; derlenip açıldı. Görsel/tıklama davranışı elle denenmeli.
 
 **Branch:** `feat/desktop-shell`
 
