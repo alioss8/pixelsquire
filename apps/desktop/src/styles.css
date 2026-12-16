@@ -158,3 +158,146 @@ body,
   box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.5);
   cursor: pointer;
 }
+
+.panel {
+  width: 320px;
+  border: 4px solid #000;
+  outline: 2px solid #c9a15a;
+  outline-offset: -6px;
+  background: url(/sprites/scene-forest.png) center / cover;
+  image-rendering: pixelated;
+  box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.45);
+}
+
+.panel.night {
+  background-image: url(/sprites/scene-camp.png);
+}
+
+.panel-shade {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  background: rgba(8, 6, 13, 0.68);
+  font-size: 13px;
+  text-shadow: 1px 1px 0 #000;
+}
+
+.panel header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.panel ul {
+  list-style: none;
+  max-height: 260px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.panel button,
+.panel input {
+  font: inherit;
+  color: inherit;
+  border: 2px solid #000;
+}
+
+.panel button {
+  background: rgba(20, 16, 30, 0.85);
+  cursor: pointer;
+}
+
+.panel .close {
+  width: 22px;
+  height: 22px;
+}
+
+.panel .row {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  text-align: left;
+}
+
+.panel .row:hover:enabled {
+  background: #3a2c52;
+}
+
+.panel .row.done {
+  color: #9fe08a;
+}
+
+.row-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row-meta {
+  white-space: nowrap;
+  opacity: 0.85;
+}
+
+.panel input {
+  padding: 6px 8px;
+  background: rgba(8, 6, 13, 0.9);
+  user-select: text;
+}
+
+.xp {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+}
+
+.xp-bar {
+  flex: 1;
+  height: 10px;
+  background: #000;
+  border: 2px solid #000;
+}
+
+.xp-bar i {
+  display: block;
+  height: 100%;
+  background: #ffd75e;
+}
+
+.confetti {
+  position: absolute;
+  top: -60px;
+  pointer-events: none;
+}
+
+.confetti i {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  animation: confetti 1.1s cubic-bezier(0.2, 0.7, 0.4, 1) forwards;
+}
+
+@keyframes confetti {
+  to {
+    transform: translate(var(--dx), var(--dy));
+    opacity: 0;
+  }
+}
+
+.streak-fire {
+  animation: fire-glow 0.7s steps(3) infinite alternate;
+}
+
+@keyframes fire-glow {
+  from {
+    filter: drop-shadow(0 0 3px #ff7a1a);
+  }
+  to {
+    filter: drop-shadow(0 0 9px #ffc13b);
+  }
+}

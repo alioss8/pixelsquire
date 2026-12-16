@@ -30,6 +30,9 @@ Bu dosya Claude Code için yazıldı. **Tek ajan, sırayla:** her kilometre taş
 | Token saklama (M3) | `keyring` 3 (Windows Credential Manager); `tauri-plugin-store` yedeğine gerek olmadı |
 | İzinli API adresleri (M3) | Token'lar yalnızca `pixelsquire*.vercel.app` ve `localhost`/`127.0.0.1` adreslerine gider (ayar + http izin kapsamı). Başka alan adına taşınırsa `flow.ts` ve `capabilities/default.json` güncellenmeli |
 | Geliştirmede API (M3) | `VITE_API_BASE=http://localhost:3000 pnpm --filter desktop tauri dev` veya ayarlar penceresi |
+| Panel kapanışı (M4) | Dışarı tıklama arkadaki pencereye geçtiği için panel, pencere odağı kaybedince (`blur`), Esc ile ya da ✕ ile kapanır |
+| Dünkü kaçırılanlar (M4) | Günde bir kez, uyku saati dışında; yalnızca dünden önce/dün eklenmiş günlük görevler sayılır |
+| Seviye atlama (M4) | Son görülen seviye yerelde saklanır; web/Claude'dan kazanılan seviye de kutlanır |
 
 Tauri eklenti adlarını ve API'lerini yazmadan önce güncel Tauri v2 belgelerinden doğrula (opener, store, http, global-shortcut, autostart, positioner; tepsi ikonu çekirdekte).
 
@@ -41,6 +44,7 @@ Tauri eklenti adlarını ve API'lerini yazmadan önce güncel Tauri v2 belgeleri
 - [ ] Elle dene (M2): tut-fırlat, imleci hızlı yaklaştırınca kalkan, gece uyku kartı, 10 dk bekleyince saklambaç, tam ekran video/oyunda saklanma, sesler.
 - [ ] Gerçek giriş (M3): M0 merge olduktan sonra prod'a giriş yap, uygulamayı kapatıp aç (giriş hatırlanmalı).
 - [ ] Refresh denemesi (M3): lokalde `apps/web/lib/oauth.ts` içindeki `ACCESS_TTL_MS`'i geçici 30 sn yapıp bekle; panel hâlâ açılmalı. Sonra geri al.
+- [ ] Prod'da dene (M4): check-in, sağ tıkla geri al, kutlama ve zırh rengi.
 <!-- ali -->
 
 ---
@@ -115,7 +119,9 @@ Tauri eklenti adlarını ve API'lerini yazmadan önce güncel Tauri v2 belgeleri
 
 ---
 
-## M4 — Görev panosu, kutlama, zırh
+## [x] M4 — Görev panosu, kutlama, zırh
+
+> **Not:** Görev panosu (check-in, not, sağ tık/basılı tut ile geri al), konfeti, zırh kademesi, seri ateşi, XP çubuğu ve dünkü kaçırılanlar için teselli hazır; sahte API ile tarayıcıda doğrulandı, prod'da henüz denenmedi.
 
 **Branch:** `feat/desktop-quests`
 

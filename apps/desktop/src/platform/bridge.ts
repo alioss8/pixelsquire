@@ -1,6 +1,7 @@
 // Tauri ile konuşan ince katman. Tarayıcıda (vite dev, Tauri yok) zararsız yedekler çalışır.
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
+import { getCurrentWindow } from '@tauri-apps/api/window'
 
 export const inTauri = isTauri()
 
@@ -19,6 +20,11 @@ export function setDragLock(locked: boolean) {
 
 export function setAuthMenu(loggedIn: boolean) {
   if (inTauri) void invoke('set_auth_menu', { loggedIn })
+}
+
+// Panel/giriş kutusu açılınca klavye bizde olsun (dışarı tıklanınca "blur" ile kapanır)
+export function focusWindow() {
+  if (inTauri) void getCurrentWindow().setFocus()
 }
 
 export function onCursor(handler: (p: Point) => void): () => void {

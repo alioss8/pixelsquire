@@ -55,6 +55,11 @@ export function useGame(settings: Settings, onClick: () => void) {
     world.current.events.push(event)
   }, [])
 
+  // Panel/giriş kutusu açıkken yerinde dursun
+  const setHold = useCallback((hold: boolean) => {
+    world.current.hold = hold
+  }, [])
+
   const sound = useCallback((name: SoundName) => {
     const sleeping = world.current.brain?.mode === 'sleep'
     if (shouldPlay({ enabled: settingsRef.current.soundEnabled, silent: false, sleeping })) playSound(name)
@@ -239,7 +244,7 @@ export function useGame(settings: Settings, onClick: () => void) {
     spinRef,
     floatRef,
     view,
-    world,
+    setHold,
     send,
     sound,
     pointer: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp },
