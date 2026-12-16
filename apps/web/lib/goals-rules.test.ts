@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkinEffects, daysLeftInWeek, evaluateGoal, mergeNote, periodStart, todayFor, undoEffects } from "./goals-rules";
+import { checkinEffects, daysLeftInWeek, evaluateGoal, mergeNote, periodStart, pickFocus, todayFor, undoEffects } from "./goals-rules";
 
 describe("checkinEffects", () => {
   it("hedefe kadar her birim XP kazandırır", () => {
@@ -127,5 +127,49 @@ describe("daysLeftInWeek", () => {
     expect(daysLeftInWeek(new Date("2026-12-14T00:00:00Z"))).toBe(7);
     expect(daysLeftInWeek(new Date("2026-12-15T00:00:00Z"))).toBe(6);
     expect(daysLeftInWeek(new Date("2026-12-20T00:00:00Z"))).toBe(1);
+  });
+});
+
+describe("pickFocus", () => {
+  const g = (title: string, status: string, ratio: number | null) => ({ title, status, ratio });
+  const titles = (list: { title: string }[]) => list.map((x) => x.title);
+
+  it("iyi gidenleri oranı yüksekten, aksayanları oranı düşükten en fazla 3'er seçer", () => {
+    const r = pickFocus({
+      goals: [
+        g("A", "iyi", 0.75),
+        g("B", "iyi", 1),
+        g("C", "aksıyor", 0.5),
+        g("D", "iyi", 0.86),
+        g("E", "aksıyor", 0.1),
+        g("F", "iyi", 0.71),
+        g("G", "aksıyor", 0.3),
+        g("H", "aksıyor", 0.6),
+      ],
+    });
+    expect(titles(r.good)).toEqual(["B", "D", "A"]);
+    expect(titles(r.lagging)).toEqual(["E", "G", "C"]);
+  });
+
+  it("eşit oranlarda liste sırasını korur", () => {
+    const r = pickFocus({
+      goals: [g("A", "aksıyor", 0.5), g("B", "iyi", 0.8), g("C", "aksıyor", 0.5), g("D", "iyi", 0.8)],
+    });
+    expect(titles(r.good)).toEqual(["B", "D"]);
+    expect(titles(r.lagging)).toEqual(["A", "C"]);
+  });
+
+  it("aksayan yoksa boş döner; yeni, yetişir ve bekliyor aksayan sayılmaz", () => {
+    const r = pickFocus({
+      goals: [g("A", "yeni", null), g("B", "yetişir", 0.1), g("C", "bekliyor", null), g("D", "iyi", 0.9)],
+    });
+    expect(r.lagging).toEqual([]);
+    expect(titles(r.good)).toEqual(["D"]);
+  });
+
+  it("3'ten az görev varsa olanı verir; tek seferlik 'tamam' %100 sayılır", () => {
+    const r = pickFocus({ goals: [g("A", "iyi", 0.9), g("B", "tamam", null)] });
+    expect(titles(r.good)).toEqual(["B", "A"]);
+    expect(pickFocus({ goals: [] })).toEqual({ good: [], lagging: [] });
   });
 });

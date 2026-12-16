@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeGoal, progressLine, statusLabel } from "./goals-format";
+import { describeGoal, describeHistory, progressLine, statusLabel } from "./goals-format";
 
 describe("describeGoal", () => {
   it("haftalık hedefte ilerlemeyi 'bu hafta' ile gösterir", () => {
@@ -31,5 +31,34 @@ describe("statusLabel", () => {
   it("oranı yüzdeye çevirip etiketi ekler", () => {
     expect(statusLabel({ ratio: 4 / 7, status: "aksıyor" })).toBe("%57 → aksıyor");
     expect(statusLabel({ ratio: null, status: "yeni" })).toBe("yeni");
+  });
+});
+
+describe("describeHistory", () => {
+  const goal = {
+    cadence: "DAILY" as const,
+    createdDate: "2026-12-01",
+    doneDates: [],
+    doneCount: 2,
+    trackedDays: 7,
+    target: 1,
+    doneAmount: 2,
+    notes: [],
+    weekTotal: 0,
+    daysLeftInWeek: 5,
+  };
+
+  it("sona seçilen görevlerle Odak bölümü ekler", () => {
+    const out = describeHistory({
+      from: "2026-12-10",
+      to: "2026-12-16",
+      goals: [
+        { ...goal, title: "Su", ratio: 2 / 7, status: "aksıyor" },
+        { ...goal, title: "Yeni görev", ratio: null, status: "yeni" },
+      ],
+    });
+    expect(out.split("## Odak\n")[1]).toBe(
+      "İyi gidenler:\n- yok\nAksayanlar:\n- Su: 2/7 gün [%29 → aksıyor], tam hedef: günde 1",
+    );
   });
 });

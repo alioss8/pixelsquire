@@ -1,4 +1,6 @@
 // Görevleri sohbet ajanlarının okuyacağı düz metne çevirir (MCP araçları kullanır). Saf fonksiyonlar.
+import { pickFocus } from "./goals-rules";
+
 type Cadence = "DAILY" | "WEEKLY" | "ONCE";
 
 const CADENCE_TR: Record<Cadence, string> = { DAILY: "günlük", WEEKLY: "haftalık", ONCE: "tek seferlik" };
@@ -43,6 +45,12 @@ export function statusLabel(g: { ratio: number | null; status: string }) {
   return g.ratio === null ? g.status : `%${Math.round(g.ratio * 100)} → ${g.status}`;
 }
 
+// Odak satırı: model sayıyı ve hedefin tamamını buradan okur, küçültmeye ya da hesaplamaya gerek kalmaz.
+function focusLine(g: Parameters<typeof progressLine>[0] & { title: string; ratio: number | null; status: string }) {
+  const target = g.cadence === "DAILY" ? `günde ${g.target}` : g.cadence === "WEEKLY" ? `haftada ${g.target}` : `${g.target}`;
+  return `- ${g.title}: ${progressLine(g)} [${statusLabel(g)}], tam hedef: ${target}`;
+}
+
 export function describeHistory(h: {
   from: string;
   to: string;
@@ -69,5 +77,16 @@ export function describeHistory(h: {
         ? `\n   notlar: ${g.notes.map((n) => `${n.date}: ${n.note.replace(/\n/g, " / ")}`).join("; ")}`
         : ""),
   );
-  return `${h.from} → ${h.to}\n` + lines.join("\n");
+  const { good, lagging } = pickFocus(h);
+  const focus = (goals: typeof h.goals) => (goals.length ? goals.map(focusLine) : ["- yok"]);
+  return [
+    `${h.from} → ${h.to}`,
+    ...lines,
+    "",
+    "## Odak",
+    "İyi gidenler:",
+    ...focus(good),
+    "Aksayanlar:",
+    ...focus(lagging),
+  ].join("\n");
 }

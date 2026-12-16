@@ -94,3 +94,21 @@ export function evaluateGoal(g: {
       : g.doneCount / g.trackedDays;
   return { ratio, status: ratio >= GOOD_RATIO ? "iyi" : "aksıyor" };
 }
+
+// Değerlendirmede konuşulacak görevler de kodda seçilir: model listeyi süzmez, sadece anlatır.
+export const FOCUS_LIMIT = 3;
+
+export function pickFocus<T extends { ratio: number | null; status: string }>(history: { goals: T[] }) {
+  // Oransız "tamam" (tek seferlik görev) bitmiş demektir: %100 sayılır. Eşitlikte liste sırası korunur.
+  const score = (g: T) => g.ratio ?? 1;
+  return {
+    good: history.goals
+      .filter((g) => g.status === "iyi" || g.status === "tamam")
+      .sort((a, b) => score(b) - score(a))
+      .slice(0, FOCUS_LIMIT),
+    lagging: history.goals
+      .filter((g) => g.status === "aksıyor")
+      .sort((a, b) => score(a) - score(b))
+      .slice(0, FOCUS_LIMIT),
+  };
+}
