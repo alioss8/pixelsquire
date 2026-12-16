@@ -12,6 +12,11 @@ export function setHitRects(rects: Rect[]) {
   if (inTauri) void invoke('set_hit_rects', { rects })
 }
 
+// Sürükleme sürerken pencere tıklanabilir kalsın
+export function setDragLock(locked: boolean) {
+  if (inTauri) void invoke('set_drag_lock', { locked })
+}
+
 export function onCursor(handler: (p: Point) => void): () => void {
   if (!inTauri) {
     const move = (e: MouseEvent) => handler({ x: e.clientX, y: e.clientY })

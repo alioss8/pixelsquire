@@ -27,7 +27,9 @@ struct Cursor {
 #[derive(Default)]
 pub struct Overlay {
     rects: Mutex<Vec<Rect>>,
+    drag_lock: AtomicBool,
     user_hidden: AtomicBool,
+    fullscreen: AtomicBool,
 }
 
 pub fn hit(rects: &[Rect], x: f64, y: f64) -> bool {
@@ -39,6 +41,11 @@ pub fn hit(rects: &[Rect], x: f64, y: f64) -> bool {
 #[tauri::command]
 pub fn set_hit_rects(overlay: State<'_, Overlay>, rects: Vec<Rect>) {
     *overlay.rects.lock().unwrap() = rects;
+}
+
+#[tauri::command]
+pub fn set_drag_lock(overlay: State<'_, Overlay>, locked: bool) {
+    overlay.drag_lock.store(locked, Ordering::Relaxed);
 }
 
 // Birincil ekranın çalışma alanını (görev çubuğu hariç) kapla
@@ -70,7 +77,8 @@ pub fn apply_visibility(app: &AppHandle) {
         return;
     };
     let overlay = app.state::<Overlay>();
-    let _ = if overlay.user_hidden.load(Ordering::Relaxed) {
+    let hidden = overlay.user_hidden.load(Ordering::Relaxed) || overlay.fullscreen.load(Ordering::Relaxed);
+    let _ = if hidden {
         win.hide()
     } else {
         win.show()
@@ -95,7 +103,8 @@ pub fn spawn_cursor_watcher(app: AppHandle) {
             let x = (cursor.x - origin.x as f64) / scale;
             let y = (cursor.y - origin.y as f64) / scale;
 
-            let inside = hit(&app.state::<Overlay>().rects.lock().unwrap(), x, y);
+            let overlay = app.state::<Overlay>();
+            let inside = overlay.drag_lock.load(Ordering::Relaxed) || hit(&overlay.rects.lock().unwrap(), x, y);
             if ignoring != Some(!inside) && win.set_ignore_cursor_events(!inside).is_ok() {
                 ignoring = Some(!inside);
             }
@@ -103,6 +112,17 @@ pub fn spawn_cursor_watcher(app: AppHandle) {
                 last = (x, y);
                 let _ = win.emit("cursor", Cursor { x, y });
             }
+        }
+    });
+}
+
+// Tam ekran uygulama / oyun / sunum varsa saklan (5 sn'de bir bakılır)
+pub fn spawn_fullscreen_watcher(app: AppHandle) {
+    thread::spawn(move || loop {
+        thread::sleep(Duration::from_secs(5));
+        let busy = crate::fullscreen::is_busy();
+        if app.state::<Overlay>().fullscreen.swap(busy, Ordering::Relaxed) != busy {
+            apply_visibility(&app);
         }
     });
 }

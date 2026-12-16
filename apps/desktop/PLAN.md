@@ -25,6 +25,8 @@ Bu dosya Claude Code için yazıldı. **Tek ajan, sırayla:** her kilometre taş
 | Tıklama geçirgenliği (M1) | Ön yüz tıklanabilir dikdörtgenleri bildirir, Rust imleci 30 ms'de bir yoklayıp geçirgenliği açar/kapatır ve konumu `cursor` olayıyla geri yollar |
 | Sprite kopyası (M1) | Vite eklentisi build/dev sırasında `apps/web/public/sprites`'tan `public/sprites`'a kopyalar (git dışı). CI'daki `pnpm turbo build` yalnızca Vite derler, Rust derlemez |
 | Uygulama ikonu (M1) | Kendi `idle.png` sprite'ımızın ilk karesinden üretildi |
+| Ayar saklama (M2) | `localStorage` (ayar penceresi aynı origin'de). Token'lar buraya yazılmaz; anahtar zincirinde durur |
+| Saklambaç durumu (M2) | Plandaki durum listesine `peek` eklendi |
 
 Tauri eklenti adlarını ve API'lerini yazmadan önce güncel Tauri v2 belgelerinden doğrula (opener, store, http, global-shortcut, autostart, positioner; tepsi ikonu çekirdekte).
 
@@ -33,6 +35,7 @@ Tauri eklenti adlarını ve API'lerini yazmadan önce güncel Tauri v2 belgeleri
 ## Ali'ye kalanlar
 
 - [ ] `feat/desktop-server` için PR aç ve merge et (prod'da masaüstü girişi M0 yayına çıkmadan çalışmaz). Sonra prod'da `/clients/desktop.json`'ı tarayıcıda aç.
+- [ ] Elle dene (M2): tut-fırlat, imleci hızlı yaklaştırınca kalkan, gece uyku kartı, 10 dk bekleyince saklambaç, tam ekran video/oyunda saklanma, sesler.
 <!-- ali -->
 
 ---
@@ -72,7 +75,9 @@ Tauri eklenti adlarını ve API'lerini yazmadan önce güncel Tauri v2 belgeleri
 
 ---
 
-## M2 — Karakter motoru: davranış, fizik, nezaket
+## [x] M2 — Karakter motoru: davranış, fizik, nezaket
+
+> **Not:** Saf makine/fizik (30'dan fazla test), tut-fırlat, uyku kartı, saklambaç, tohumlu devriye, tam ekranda saklanma ve 8-bit sentezleyici hazır. Uyku sahnesi headless tarayıcıda doğrulandı.
 
 **Branch:** `feat/desktop-character`
 
