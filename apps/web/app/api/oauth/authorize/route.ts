@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
     return typeof v === "string" && v !== "" ? v : null;
   };
 
-  const ctx = await resolveAuthorize(get, request.cookies.get("token")?.value ?? null);
+  const ctx = await resolveAuthorize(get, request.cookies.get("token")?.value ?? null, origin);
   if (ctx.kind === "error") return NextResponse.json({ error: ctx.error }, { status: 400 });
   if (ctx.kind === "login") return NextResponse.json({ error: "oturum gerekli" }, { status: 401 });
 

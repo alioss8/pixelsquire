@@ -14,10 +14,11 @@ model User {
   xp        Int      @default(0)
   createdAt DateTime @default(now())
 
-  devices     Device[]
-  goals       Goal[]
-  oauthCodes  OAuthCode[]
-  oauthGrants OAuthGrant[]
+  devices       Device[]
+  goals         Goal[]
+  oauthCodes    OAuthCode[]
+  oauthGrants   OAuthGrant[]
+  weeklyReviews WeeklyReview[]
 }
 
 model Device {
@@ -173,4 +174,16 @@ model OAuthGrant {
   user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, clientId])
+}
+
+// Haftalık koç değerlendirmesi önbelleği: aynı kullanıcı + aynı hafta için Gemini bir kez çağrılır.
+model WeeklyReview {
+  id        String   @id @default(cuid())
+  userId    String
+  weekStart DateTime @db.Date // haftanın pazartesisi (kullanıcının saat dilimine göre)
+  text      String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, weekStart])
 }

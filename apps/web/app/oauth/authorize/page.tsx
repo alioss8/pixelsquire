@@ -1,5 +1,6 @@
 // İzin ekranı: "Claude, PixelSquire görevlerine erişmek istiyor."
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { getPublicOrigin } from "mcp-handler";
 import { redirect } from "next/navigation";
 import { resolveAuthorize } from "@/lib/oauth-session";
 
@@ -13,7 +14,10 @@ export default async function AuthorizePage({ searchParams }: Props) {
   for (const [k, v] of Object.entries(raw)) if (typeof v === "string") query.set(k, v);
 
   const token = (await cookies()).get("token")?.value ?? null;
-  const ctx = await resolveAuthorize((k) => query.get(k), token);
+  // Sunucunun dışarıdan görünen adresi (Vercel'de x-forwarded-host/proto, lokalde host)
+  const h = await headers();
+  const origin = getPublicOrigin(new Request(`http://${h.get("host") ?? "localhost"}/`, { headers: h }));
+  const ctx = await resolveAuthorize((k) => query.get(k), token, origin);
 
   if (ctx.kind === "login") {
     // Hiçbir şey sormadan Google'a; girişten sonra bu sayfaya geri dönülür

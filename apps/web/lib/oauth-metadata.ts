@@ -36,3 +36,23 @@ export function authorizationServerMetadata(origin: string) {
     client_id_metadata_document_supported: true,
   };
 }
+
+// Masaüstü pet'in CIMD belgesi (/clients/desktop.json). Belgeyi sunan route da, /authorize'daki
+// doğrulama da bu TEK fonksiyonu kullanır: kendi istemcimiz için ağ isteği atılmaz.
+export const DESKTOP_CLIENT_PATH = "/clients/desktop.json";
+
+export const desktopClientId = (origin: string) => `${origin}${DESKTOP_CLIENT_PATH}`;
+
+export function desktopClientMetadata(origin: string) {
+  return {
+    client_id: desktopClientId(origin),
+    client_name: "PixelSquire Desktop",
+    // Portsuz loopback: uygulama rastgele portta dinler, sadece port farkına izin verilir
+    redirect_uris: ["http://127.0.0.1/callback"],
+    grant_types: ["authorization_code", "refresh_token"],
+    response_types: ["code"],
+    token_endpoint_auth_method: "none",
+  };
+}
+
+export const isOwnDesktopClientId = (clientId: string, origin: string) => clientId === desktopClientId(origin);

@@ -11,11 +11,12 @@ export type AuthorizeContext =
 export async function resolveAuthorize(
   get: (key: string) => string | null,
   tokenCookie: string | null,
+  origin: string,
 ): Promise<AuthorizeContext> {
-  const parsed = parseAuthorizeParams(get);
+  const parsed = parseAuthorizeParams(get, origin);
   if (!parsed.ok) return { kind: "error", error: parsed.error };
 
-  const client = await loadClient(parsed.params.clientId, parsed.params.redirectUri);
+  const client = await loadClient(parsed.params.clientId, parsed.params.redirectUri, origin);
   if (!client.ok) return { kind: "error", error: client.error };
 
   // OAuth için Google girişi şart: anonim hesap başka tarayıcıda boş bir hesap olurdu

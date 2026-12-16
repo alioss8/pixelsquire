@@ -41,7 +41,7 @@ export async function pickMessageByCategory(
     return { id: chosen.id, text, category }
 }
 
-export async function pickNextMessage(device:{id:string; timezone:string ; userId: string;},context:string) {
+export async function pickNextMessage(device:{ timezone:string ; userId: string;},context:string) {
 
     const streak = await calcStreak(device.userId)
     const hour = parseInt(formatInTimeZone(new Date(), device.timezone, 'H'))

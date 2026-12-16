@@ -1,16 +1,19 @@
 import { createHash } from "crypto";
 import { describe, expect, it } from "vitest";
+import { desktopClientMetadata } from "./oauth-metadata";
 import {
   buildRedirect,
   isAllowedClientIdUrl,
   isSafeReturnTo,
   parseAuthorizeParams,
+  redirectUriMatches,
   validateClientMetadata,
   verifyPkce,
 } from "./oauth";
 
 const CLIENT = "https://claude.ai/oauth/mcp-client-metadata.json";
 const CALLBACK = "https://claude.ai/api/mcp/auth_callback";
+const ORIGIN = "https://pixelsquire-gamma.vercel.app";
 const verifier = "a".repeat(43);
 const challenge = createHash("sha256").update(verifier).digest("base64url");
 
@@ -55,15 +58,60 @@ describe("parseAuthorizeParams", () => {
   const get = (o: Record<string, string>) => (k: string) => o[k] ?? null;
 
   it("geçerli isteği ayrıştırır, scope yoksa varsayılanı koyar", () => {
-    const r = parseAuthorizeParams(get(base));
+    const r = parseAuthorizeParams(get(base), ORIGIN);
     expect(r.ok && r.params.scope).toBe("goals");
   });
   it("plain PKCE'yi reddeder", () => {
-    expect(parseAuthorizeParams(get({ ...base, code_challenge_method: "plain" })).ok).toBe(false);
+    expect(parseAuthorizeParams(get({ ...base, code_challenge_method: "plain" }), ORIGIN).ok).toBe(false);
   });
   it("PKCE'siz isteği reddeder", () => {
     const { code_challenge: _, ...rest } = base;
-    expect(parseAuthorizeParams(get(rest)).ok).toBe(false);
+    expect(parseAuthorizeParams(get(rest), ORIGIN).ok).toBe(false);
+  });
+  it("lokalde kendi masaüstü istemcimizi (http) kabul eder", () => {
+    const local = "http://localhost:3000";
+    const r = parseAuthorizeParams(get({ ...base, client_id: `${local}/clients/desktop.json` }), local);
+    expect(r.ok).toBe(true);
+  });
+  it("başka bir origin'in http client_id'sini yine reddeder (SSRF kuralı gevşemez)", () => {
+    const r = parseAuthorizeParams(get({ ...base, client_id: "http://localhost:3000/clients/desktop.json" }), ORIGIN);
+    expect(r.ok).toBe(false);
+  });
+});
+
+describe("redirectUriMatches (loopback port kuralı)", () => {
+  const LOOP = "http://127.0.0.1/callback";
+  it("loopback'te sadece port farklıysa kabul eder", () => {
+    expect(redirectUriMatches(LOOP, "http://127.0.0.1:53123/callback")).toBe(true);
+    expect(redirectUriMatches("http://[::1]/callback", "http://[::1]:8080/callback")).toBe(true);
+  });
+  it("birebir aynıysa kabul eder", () => {
+    expect(redirectUriMatches(LOOP, LOOP)).toBe(true);
+  });
+  it.each([
+    ["yol farklı", "http://127.0.0.1:53123/other"],
+    ["yol sonuna / eklenmiş", "http://127.0.0.1:53123/callback/"],
+    ["yol normalleştirme oyunu", "http://127.0.0.1:53123/x/../callback"],
+    ["sorgu eklenmiş", "http://127.0.0.1:53123/callback?x=1"],
+    ["parça eklenmiş", "http://127.0.0.1:53123/callback#x"],
+    ["localhost adı", "http://localhost:53123/callback"],
+    ["https şeması", "https://127.0.0.1:53123/callback"],
+    ["başka host", "http://evil.com/callback"],
+    ["başka host + port", "http://evil.com:53123/callback"],
+    ["kullanıcı bilgisi", "http://u@127.0.0.1:53123/callback"],
+    ["başka loopback IP", "http://127.0.0.2:53123/callback"],
+    ["bozuk adres", "bozuk"],
+  ])("reddeder: %s", (_, uri) => {
+    expect(redirectUriMatches(LOOP, uri)).toBe(false);
+  });
+  it("portlu kayıtlı loopback adresinde port farkına izin vermez", () => {
+    expect(redirectUriMatches("http://127.0.0.1:3000/callback", "http://127.0.0.1:4000/callback")).toBe(false);
+  });
+  it("https ve normal adreslerde port farkına izin vermez", () => {
+    expect(redirectUriMatches(CALLBACK, "https://claude.ai:8443/api/mcp/auth_callback")).toBe(false);
+  });
+  it("localhost kayıtlı olsa bile port farkına izin vermez", () => {
+    expect(redirectUriMatches("http://localhost/callback", "http://localhost:5000/callback")).toBe(false);
   });
 });
 
@@ -82,6 +130,16 @@ describe("validateClientMetadata", () => {
   });
   it("başka adresten kopyalanmış belgeyi reddeder", () => {
     expect(validateClientMetadata("https://evil.com/claude.json", doc, CALLBACK).ok).toBe(false);
+  });
+  it("masaüstü istemcisi: rastgele portlu loopback redirect'i kabul eder", () => {
+    const desktop = desktopClientMetadata(ORIGIN);
+    const r = validateClientMetadata(desktop.client_id, desktop, "http://127.0.0.1:49152/callback");
+    expect(r.ok && r.client.clientName).toBe("PixelSquire Desktop");
+  });
+  it("masaüstü istemcisi: localhost ve evil.com redirect'lerini reddeder", () => {
+    const desktop = desktopClientMetadata(ORIGIN);
+    expect(validateClientMetadata(desktop.client_id, desktop, "http://localhost:49152/callback").ok).toBe(false);
+    expect(validateClientMetadata(desktop.client_id, desktop, "http://evil.com/callback").ok).toBe(false);
   });
 });
 

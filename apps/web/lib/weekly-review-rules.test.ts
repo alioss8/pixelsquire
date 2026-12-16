@@ -1,0 +1,34 @@
+import { describe, expect, it } from "vitest";
+import { buildWeeklyReviewPrompt, cleanReviewText, formatWeekStart, weekStartFor } from "./weekly-review-rules";
+
+const d = (s: string) => new Date(s + "T00:00:00Z");
+
+describe("weekStartFor", () => {
+  it("hafta içi bir günde o haftanın pazartesisini verir", () => {
+    expect(formatWeekStart(weekStartFor(d("2026-12-16")))).toBe("2026-12-14"); // çarşamba
+  });
+  it("pazar günü aynı haftanın pazartesisini verir (pazar parşömeni)", () => {
+    expect(formatWeekStart(weekStartFor(d("2026-12-20")))).toBe("2026-12-14");
+  });
+  it("pazartesi günü kendisini verir", () => {
+    expect(formatWeekStart(weekStartFor(d("2026-12-14")))).toBe("2026-12-14");
+  });
+});
+
+describe("buildWeeklyReviewPrompt", () => {
+  it("koç kurallarını ve geçmiş verisini birlikte içerir", () => {
+    const p = buildWeeklyReviewPrompt("Su (DAILY): 4/7 gün [%57 → aksıyor]");
+    expect(p).toContain("Hedefleri ASLA küçültme");
+    expect(p).toContain("Su (DAILY): 4/7 gün [%57 → aksıyor]");
+  });
+});
+
+describe("cleanReviewText", () => {
+  it("kod bloklarını ve boşlukları temizler", () => {
+    expect(cleanReviewText("```text\nİyi gidiyorsun.\n```")).toBe("İyi gidiyorsun.");
+  });
+  it("boş cevabı null yapar", () => {
+    expect(cleanReviewText("  ")).toBeNull();
+    expect(cleanReviewText(undefined)).toBeNull();
+  });
+});

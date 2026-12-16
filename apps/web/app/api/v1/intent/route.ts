@@ -1,4 +1,4 @@
-import { authenticate } from "@/lib/auth";
+import { authenticateRequest } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { calcStreak, getStreakHistory } from "@/lib/streak";
 import { checkinGoal } from "@/lib/goals";
@@ -12,8 +12,8 @@ import { NextRequest } from "next/server";
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
 export async function POST(request: NextRequest) {
-  const device = await authenticate(request);
-  if (!device) {
+  const auth = await authenticateRequest(request);
+  if (!auth) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
 
@@ -66,8 +66,8 @@ export async function POST(request: NextRequest) {
     switch (parsed.intent) {
       case "STREAK_STATUS": {
         const [streak, history] = await Promise.all([
-          calcStreak(device.userId),
-          getStreakHistory(device.userId),
+          calcStreak(auth.userId),
+          getStreakHistory(auth.userId),
         ]);
         data = { streak, history };
         break;
@@ -98,7 +98,7 @@ export async function POST(request: NextRequest) {
         }
 
         const existing = await prisma.goal.findMany({
-          where: { userId: device.userId, archivedAt: null },
+          where: { userId: auth.userId, archivedAt: null },
           select: { title: true },
         });
         const existingTitles = new Set(existing.map((g) => g.title.trim().toLowerCase()));
@@ -111,7 +111,7 @@ export async function POST(request: NextRequest) {
         const goals = await Promise.all(
           toCreate.map((g) =>
             prisma.goal.create({
-              data: { title: g.title, cadence: g.cadence, userId: device.userId },
+              data: { title: g.title, cadence: g.cadence, userId: auth.userId },
             }),
           ),
         );
@@ -133,7 +133,7 @@ export async function POST(request: NextRequest) {
           .trim()
           .toLowerCase();
         const goals = goalHint
-          ? await prisma.goal.findMany({ where: { userId: device.userId, archivedAt: null } })
+          ? await prisma.goal.findMany({ where: { userId: auth.userId, archivedAt: null } })
           : [];
         const goal =
           goals.find((g) => g.title.toLowerCase().includes(goalHint)) ??
@@ -144,9 +144,9 @@ export async function POST(request: NextRequest) {
           break;
         }
 
-        const result = await checkinGoal(goal, device.userId, todayFor(device.timezone));
+        const result = await checkinGoal(goal, auth.userId, todayFor(auth.timezone));
 
-        const streak = await calcStreak(device.userId);
+        const streak = await calcStreak(auth.userId);
         data = { ok: true, goal: goal.title, amount: result.checkin.amount, target: goal.target, streak };
         break;
       }
@@ -158,18 +158,18 @@ export async function POST(request: NextRequest) {
           : new Date();
         const localDateStr = formatInTimeZone(
           target,
-          device.timezone,
+          auth.timezone,
           "yyyy-MM-dd",
         );
         const day = new Date(localDateStr + "T00:00:00Z");
 
         const [completed, total] = await Promise.all([
           prisma.goal.findMany({
-            where: { userId: device.userId, checkins: { some: { date: day } } },
+            where: { userId: auth.userId, checkins: { some: { date: day } } },
             select: { id: true, title: true },
           }),
           prisma.goal.count({
-            where: { userId: device.userId, archivedAt: null },
+            where: { userId: auth.userId, archivedAt: null },
           }),
         ]);
 
@@ -178,19 +178,19 @@ export async function POST(request: NextRequest) {
       }
 
       case "WEEKLY_REVIEW": {
-        const history = await getStreakHistory(device.userId, 7);
+        const history = await getStreakHistory(auth.userId, 7);
         data = { history };
         break;
       }
 
       case "STREAK_ANALYSIS": {
-        const history = await getStreakHistory(device.userId, 91);
+        const history = await getStreakHistory(auth.userId, 91);
         data = { history };
         break;
       }
 
       case "COMPARE": {
-        const history14 = await getStreakHistory(device.userId, 14);
+        const history14 = await getStreakHistory(auth.userId, 14);
         const lastWeek = history14.slice(0, 7);
         const thisWeek = history14.slice(7, 14);
         const thisWeekTotal = thisWeek.reduce((sum, d) => sum + d.count, 0);
@@ -201,7 +201,7 @@ export async function POST(request: NextRequest) {
 
       case "SUGGEST_GOAL": {
         const goals = await prisma.goal.findMany({
-          where: { userId: device.userId, archivedAt: null },
+          where: { userId: auth.userId, archivedAt: null },
           select: { title: true },
         });
         const titles = goals.map((g) => g.title).join(", ") || "henüz hiç yok";
@@ -236,9 +236,9 @@ export async function POST(request: NextRequest) {
 
       case "TALK_TO_KNIGHT": {
         const [streak, goalCount] = await Promise.all([
-          calcStreak(device.userId),
+          calcStreak(auth.userId),
           prisma.goal.count({
-            where: { userId: device.userId, archivedAt: null },
+            where: { userId: auth.userId, archivedAt: null },
           }),
         ]);
 
