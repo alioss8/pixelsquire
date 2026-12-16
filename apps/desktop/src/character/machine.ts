@@ -13,11 +13,12 @@ export type Mode =
   | 'sad'
   | 'talk'
   | 'peek'
+  | 'sit'
   | 'dragged'
   | 'falling'
 
 export type BrainEvent =
-  | { type: 'click' | 'interact' | 'dragStart' | 'dragEnd' | 'landed' | 'guardStart' | 'guardEnd' | 'streakBroken' | 'fall' }
+  | { type: 'click' | 'interact' | 'dragStart' | 'dragEnd' | 'landed' | 'guardStart' | 'guardEnd' | 'streakBroken' | 'fall' | 'sit' }
   | { type: 'checkIn'; big?: boolean }
   | { type: 'message'; durationMs?: number }
 
@@ -53,6 +54,7 @@ export const TIMING = {
   sharpenMs: 15_000,
   peekAfterMs: 10 * 60_000,
   peekMs: 25_000,
+  sitMs: 25_000,
   shieldMs: 1_500,
 }
 
@@ -98,6 +100,8 @@ function applyEvent(b: Brain, e: BrainEvent, now: number): Brain {
       return { ...b, guarding: true }
     case 'guardEnd':
       return { ...b, guarding: false }
+    case 'sit':
+      return busy || b.mode === 'sleep' ? b : timed(b, 'sit', now, TIMING.sitMs)
     case 'checkIn':
       if (busy) return b
       return timed({ ...b, lastInteraction: now }, 'celebrate', now, e.big ? TIMING.bigCelebrateMs : TIMING.celebrateMs)
@@ -137,6 +141,9 @@ export function step(brain: Brain, senses: Senses, events: BrainEvent[], config:
     return b.mode === 'sleep' ? b : { ...b, mode: 'sleep', until: null }
   }
   if (b.guarding) return b.mode === 'guard' ? b : { ...b, mode: 'guard', until: null }
+
+  // Pencere kenarında otururken imleç onu kaldırmaz
+  if (b.mode === 'sit' && b.until !== null && now < b.until) return b
 
   if (senses.cursorDistance <= NEAR_DISTANCE) {
     if (b.mode === 'peek') return b // saklambaç: yaklaşınca saklanır (hareket katmanı)

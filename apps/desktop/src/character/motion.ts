@@ -18,28 +18,30 @@ export type SteerInput = {
   sleepX: number
   cursorNear: boolean
   target?: number | null // zorunlu hedef (canavar, tırmanma noktası, parşömen)
+  dtMs?: number // bu karenin süresi: yavaş karede hedefi aşıp geri dönmesin
 }
 
-function toward(x: number, target: number, speed: number, dir: 1 | -1): Steer {
+function toward(x: number, target: number, speed: number, dir: 1 | -1, dtMs: number): Steer {
   const d = target - x
-  if (Math.abs(d) <= Math.max(4, speed * 0.05)) return { vx: 0, dir, arrived: true }
+  if (Math.abs(d) <= Math.max(4, (speed * Math.max(dtMs, 50)) / 1000)) return { vx: 0, dir, arrived: true }
   const nd = d > 0 ? 1 : -1
   return { vx: nd * speed, dir: nd, arrived: false }
 }
 
 export function steer(i: SteerInput): Steer {
-  if (i.mode === 'sleep') return toward(i.x, i.sleepX, HURRY_SPEED, i.dir)
+  const dt = i.dtMs ?? 50
+  if (i.mode === 'sleep') return toward(i.x, i.sleepX, HURRY_SPEED, i.dir, dt)
   if (i.mode === 'peek') {
     // Yakın kenardan yarısı dışarıda kafa uzatır; imleç gelince saklanır
     const left = i.x < i.width / 2
     const out = i.cursorNear ? 70 : 0
-    const s = toward(i.x, left ? -out : i.width + out, i.cursorNear ? RUN_SPEED : HURRY_SPEED, i.dir)
+    const s = toward(i.x, left ? -out : i.width + out, i.cursorNear ? RUN_SPEED : HURRY_SPEED, i.dir, dt)
     return s.arrived ? { ...s, dir: left ? 1 : -1 } : s
   }
-  if (i.target != null) return toward(i.x, i.target, RUN_SPEED, i.dir)
+  if (i.target != null) return toward(i.x, i.target, RUN_SPEED, i.dir, dt)
   // Saklambaçtan dönerken ekrana geri yürü
-  if (i.x < i.minX - 4) return toward(i.x, i.minX, HURRY_SPEED, i.dir)
-  if (i.x > i.maxX + 4) return toward(i.x, i.maxX, HURRY_SPEED, i.dir)
+  if (i.x < i.minX - 4) return toward(i.x, i.minX, HURRY_SPEED, i.dir, dt)
+  if (i.x > i.maxX + 4) return toward(i.x, i.maxX, HURRY_SPEED, i.dir, dt)
   if (i.mode === 'patrol') {
     let dir = i.dir
     if (i.x >= i.maxX) dir = -1

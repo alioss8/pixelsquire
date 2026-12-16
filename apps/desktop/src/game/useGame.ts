@@ -5,9 +5,10 @@ import { minuteOfDay } from '../character/clock'
 import { initialBrain, NEAR_DISTANCE, step, type Brain, type BrainEvent, type Mode } from '../character/machine'
 import { steer } from '../character/motion'
 import { createBody, launch, releaseVelocity, stepBody, type Platform, type Sample } from '../character/physics'
+import { chooseClimb, climbPlan, platformsFrom, type WinRect } from '../character/platforms'
 import { BODY, frameAt, SPRITES, type SpriteName } from '../character/sprites'
 import { visualFor, type Effect } from '../character/visuals'
-import { onCursor, setDragLock, setHitRects, type Rect } from '../platform/bridge'
+import { onCursor, setChaos, setDragLock, setHitRects, subscribe, type Rect } from '../platform/bridge'
 import type { Settings } from '../settings'
 import { SLEEP_CARD } from './layout'
 
@@ -49,7 +50,30 @@ export function useGame(settings: Settings, onClick: () => void) {
     onArrive: null as null | (() => void),
     hold: false, // panel açıkken yerinde dur
     angle: 0,
+    windows: [] as WinRect[],
+    active: null as null | { id: string; since: number },
+    lastClimb: 0,
+    lastChoice: 0,
+    sitOnLanding: false,
   })
+
+  // Çılgın mod: görünür pencereler Rust'tan gelir
+  useEffect(() => {
+    setChaos(settings.chaos)
+    if (!settings.chaos) world.current.windows = []
+  }, [settings.chaos])
+
+  useEffect(
+    () =>
+      subscribe<WinRect[]>('windows', (list) => {
+        const w = world.current
+        w.windows = settingsRef.current.chaos ? list : []
+        const active = list.find((x) => x.active)
+        if (!active) w.active = null
+        else if (w.active?.id !== active.id) w.active = { id: active.id, since: Date.now() }
+      }),
+    [],
+  )
 
   const send = useCallback((event: BrainEvent) => {
     world.current.events.push(event)
@@ -61,11 +85,16 @@ export function useGame(settings: Settings, onClick: () => void) {
   }, [])
 
   // Hedef x'e koş; varınca onArrive. from verilirse oradan (ekran dışı olabilir) başlar.
-  const walkTo = useCallback((x: number, onArrive: () => void, from?: number) => {
+  const walkTo = useCallback((x: number, onArrive: () => void, from?: number, face?: 1 | -1) => {
     const w = world.current
     if (from !== undefined && !w.drag) w.body = createBody(from, window.innerHeight)
     w.target = x
-    w.onArrive = onArrive
+    w.onArrive = face
+      ? () => {
+          w.dir = face // varınca hedefe dönsün
+          onArrive()
+        }
+      : onArrive
   }, [])
 
   const sound = useCallback((name: SoundName) => {
@@ -103,6 +132,29 @@ export function useGame(settings: Settings, onClick: () => void) {
       const wallNow = Date.now()
       w.brain ??= initialBrain(wallNow, wallNow & 0xffff)
 
+      w.platforms = platformsFrom(w.windows, { width, ground }, BODY.height, BODY.width)
+
+      // Ara sıra bir pencereye tırman
+      const free = w.brain.mode === 'patrol' || w.brain.mode === 'idle'
+      if (free && w.body.grounded && !w.hold && w.target === null && wallNow - w.lastChoice > 10_000) {
+        w.lastChoice = wallNow
+        const choice = chooseClimb({ now: wallNow, activeSince: w.active?.since ?? null, lastClimb: w.lastClimb, random: Math.random() })
+        const above = w.platforms.filter((p) => p.y < w.body.y - 20)
+        const platform =
+          choice === 'sit' ? above.find((p) => p.id === w.active?.id) : above[Math.floor(Math.random() * above.length)]
+        const plan = choice && platform ? climbPlan(w.body, platform, half) : null
+        if (plan) {
+          w.lastClimb = wallNow
+          w.target = plan.x
+          w.onArrive = () => {
+            w.body = { ...launch(w.body, 0, plan.vy), bounces: 2 } // konunca sekmesin
+            w.events.push({ type: 'fall' })
+            sound('jump')
+            if (choice === 'sit') w.sitOnLanding = true
+          }
+        }
+      }
+
       const events = w.events.splice(0)
       w.brain = step(
         w.brain,
@@ -132,9 +184,10 @@ export function useGame(settings: Settings, onClick: () => void) {
             sleepX: width - SLEEP_CARD.width + SLEEP_CARD.bedX,
             cursorNear: w.cursor.distance <= NEAR_DISTANCE,
             target: w.target,
+            dtMs: dt,
           })
           w.dir = s.dir
-          w.body.vx = w.hold && mode !== 'sleep' ? 0 : s.vx
+          w.body.vx = w.hold && mode !== 'sleep' && w.target === null ? 0 : s.vx
           moving = w.body.vx !== 0
           inBed = mode === 'sleep' && s.arrived
           if (s.arrived && w.target !== null && mode !== 'sleep' && mode !== 'peek') {
@@ -148,7 +201,11 @@ export function useGame(settings: Settings, onClick: () => void) {
         w.body = r.body
         for (const e of r.events) {
           if (e === 'bounce' || e === 'land') sound('thud')
-          if (e === 'land') w.events.push({ type: 'landed' })
+          if (e === 'land') {
+            w.events.push({ type: 'landed' })
+            if (w.sitOnLanding && w.body.platformId !== null) w.events.push({ type: 'sit' })
+            w.sitOnLanding = false
+          }
           if (e === 'fall') w.events.push({ type: 'fall' })
         }
       }
@@ -157,7 +214,8 @@ export function useGame(settings: Settings, onClick: () => void) {
       w.angle = visual.spin && !w.body.grounded ? w.angle + (dt / 1000) * (w.body.vx >= 0 ? 360 : -360) : 0
 
       const lift = inBed ? SLEEP_CARD.lift : 0
-      if (anchorRef.current) anchorRef.current.style.transform = `translate(${w.body.x}px, ${w.body.y - lift}px)`
+      if (anchorRef.current)
+        anchorRef.current.style.transform = `translate(${w.body.x}px, ${w.body.y - lift + (visual.offsetY ?? 0)}px)`
       if (spinRef.current) spinRef.current.style.transform = w.angle ? `rotate(${w.angle}deg)` : ''
 
       const float = floatRef.current
@@ -210,8 +268,6 @@ export function useGame(settings: Settings, onClick: () => void) {
       if (!d.moved) {
         if (Math.hypot(e.clientX - d.startX, e.clientY - d.startY) < DRAG_THRESHOLD) return
         d.moved = true
-        w.target = null
-        w.onArrive = null
         send({ type: 'dragStart' })
       }
       d.samples.push({ x: e.clientX, y: e.clientY, t: performance.now() })

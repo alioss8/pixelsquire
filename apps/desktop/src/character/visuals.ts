@@ -4,7 +4,7 @@ import type { SpriteName } from './sprites'
 
 export type Effect = 'zz' | 'shield' | 'sparks'
 
-export type Visual = { sprite: SpriteName; fps: number; effect: Effect | null; spin: boolean }
+export type Visual = { sprite: SpriteName; fps: number; effect: Effect | null; spin: boolean; offsetY?: number }
 
 const v = (sprite: SpriteName, fps: number, effect: Effect | null = null, spin = false): Visual => ({
   sprite,
@@ -18,6 +18,8 @@ export function visualFor(mode: Mode, moving: boolean, shield: boolean): Visual 
   switch (mode) {
     case 'sleep':
       return v('idle', 2, 'zz')
+    case 'sit':
+      return { ...v('idle', 3), offsetY: 16 } // bacaklar kenarın arkasında: oturmuş gibi
     case 'sharpen':
       return v('idle', 6, 'sparks')
     case 'guard':

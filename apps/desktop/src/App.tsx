@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { BODY, CENTER_X, FOOT_Y, FRAME_SIZE, SCALE } from './character/sprites'
 import { Confetti } from './components/Confetti'
 import { Effects } from './components/Effects'
+import { MonsterSprite } from './components/Monster'
 import { QuestPanel } from './components/QuestPanel'
 import { QuickInput } from './components/QuickInput'
 import { HeldScroll, ScrollCard } from './components/Scroll'
@@ -10,6 +11,8 @@ import { Sprite } from './components/Sprite'
 import { useBubble } from './game/useBubble'
 import { useGame } from './game/useGame'
 import { useHotkey } from './game/useHotkey'
+import { useMonsters } from './game/useMonsters'
+import { monsterX } from './monsters/rules'
 import { useQuests, type Celebration } from './game/useQuests'
 import { useSchedule } from './game/useSchedule'
 import { useScroll } from './game/useScroll'
@@ -37,6 +40,18 @@ export default function App() {
   }, [loggedIn, say])
   const { anchorRef, spinRef, floatRef, view, setHold, walkTo, pointer, send, sound } = useGame(settings, onClick)
 
+  const [slash, setSlash] = useState(0)
+  const { monsters, attack } = useMonsters({
+    api,
+    enabled: settings.chaos && loggedIn === true,
+    walkTo,
+    onSlash: () => {
+      send({ type: 'checkIn' })
+      setSlash(Date.now())
+      sound('slash')
+    },
+  })
+
   const celebrate = useCallback(
     (c: Celebration) => {
       const big = c.big || c.levelUp
@@ -45,8 +60,9 @@ export default function App() {
       sound(c.levelUp ? 'levelup' : c.big ? 'goal' : 'checkin')
       if (c.levelUp) say(`Seviye ${c.level}! Güçleniyoruz, kral!`)
       else if (c.big) say('Hedef doldu!')
+      if (attack({ id: c.goalId })) setPanelOpen(false) // canavarın üstüne koşacak
     },
-    [say, send, sound],
+    [say, send, sound, attack],
   )
   const quests = useQuests(api, loggedIn, celebrate, say)
 
@@ -107,6 +123,7 @@ export default function App() {
           send({ type: 'checkIn', big: reaction.celebrate.big })
           setConfetti({ id: Date.now(), big: reaction.celebrate.big })
           sound(reaction.celebrate.big ? 'goal' : 'checkin')
+          attack({ title: reaction.celebrate.goalTitle })
         }
         if (reaction.changed) await reload()
       } catch (err) {
@@ -117,7 +134,7 @@ export default function App() {
         setQuickOpen(false)
       }
     },
-    [api, say, send, sound, reload],
+    [api, say, send, sound, reload, attack],
   )
 
   const showQuick = quickOpen && loggedIn === true
@@ -170,6 +187,8 @@ export default function App() {
   return (
     <>
       {view.mode === 'sleep' && <SleepCard />}
+      {view.mode !== 'sleep' &&
+        monsters.map((m, i) => <MonsterSprite key={m.id} title={m.title} dying={m.dying} x={monsterX(i, window.innerWidth)} />)}
       <div ref={anchorRef} className="knight">
         <div className={onFire ? 'streak-fire' : undefined}>
           <div ref={spinRef} className="spin">
@@ -183,6 +202,7 @@ export default function App() {
         </div>
         <Effects effect={view.effect} flip={view.flip} />
         {scroll.state.kind === 'waiting' && <HeldScroll flip={view.flip} />}
+        {slash > 0 && <div key={slash} className={view.flip ? 'slash flip' : 'slash'} />}
         {confetti && <Confetti key={confetti.id} big={confetti.big} />}
         <div
           data-hit

@@ -36,6 +36,7 @@ Kurulum dosyası **imzasız**: Windows SmartScreen "Windows bilgisayarınızı k
 - **Tut, fırlat:** düşer ve seker
 - **Ctrl+Alt+K:** hızlı yazma ("antrenman yaptım, 30 şınav")
 - **Tepsi ikonu:** göster/gizle, giriş/çıkış, ses, ayarlar, çıkış
+- **Çılgın mod** (ayarlardan kapanır): pencerelerin üstünde dolaşır; aksayan görevler canavar olur, check-in yapınca keser
 - Tam ekran uygulama, oyun ve sunumda kendiliğinden gizlenir
 
 ## Mimari

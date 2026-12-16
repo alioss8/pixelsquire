@@ -12,6 +12,7 @@ export type Settings = {
   guardWeekdaysOnly: boolean
   messagesPerHour: number // 0, 1, 2
   hotkey: string
+  chaos: boolean // çılgın mod: pencere tırmanışı ve görev canavarları
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -25,6 +26,7 @@ export const DEFAULT_SETTINGS: Settings = {
   guardWeekdaysOnly: true,
   messagesPerHour: 1,
   hotkey: 'Ctrl+Alt+K',
+  chaos: true,
 }
 
 const KEY = 'pixelsquire.settings'

@@ -37,6 +37,9 @@ Bu dosya Claude Code için yazıldı. **Tek ajan, sırayla:** her kilometre taş
 | Tek kopya (M5) | `tauri-plugin-single-instance` eklendi: otomatik başlatma + elle açma iki şövalye çıkarmasın |
 | Ayar penceresi (M5) | Ayrı normal pencere; değişiklik anında kaydedilir ve `settings-changed` olayıyla bildirilir |
 | Parşömen günü (M6) | Yalnızca pazar 20:00–24:00 (uyku saatinden önce); pazartesi sunucu yeni haftayı anlatır. Geliştirmede `VITE_FORCE_SCROLL=1` |
+| Oturma tetiği (M7) | Klavye dinlenmez (gizlilik); aktif pencere 30+ sn değişmediyse bazen tırmanıp oturur |
+| Tırmanma (M7) | Pencerenin altına yürüyüp tek dikey sıçrayışla çıkar. Başlıksız, araç, tıklanamaz, küçültülmüş ve kabuk pencereleri platform sayılmaz |
+| Canavarlar (M7) | Kesilen canavar o gün geri gelmez (durum hâlâ 'aksıyor' olsa da); uyku kartı açıkken gizlenir |
 
 Tauri eklenti adlarını ve API'lerini yazmadan önce güncel Tauri v2 belgelerinden doğrula (opener, store, http, global-shortcut, autostart, positioner; tepsi ikonu çekirdekte).
 
@@ -51,6 +54,7 @@ Tauri eklenti adlarını ve API'lerini yazmadan önce güncel Tauri v2 belgeleri
 - [ ] Prod'da dene (M4): check-in, sağ tıkla geri al, kutlama ve zırh rengi.
 - [ ] Prod'da dene (M5): Ctrl+Alt+K ile 'antrenman yaptım', nöbet/uyku saatlerini değiştir, kapatıp aç (korunmalı), 'Windows ile başlat' (kurulu sürümde).
 - [ ] Kurulum dosyası (M6): diğer programları kapatıp `pnpm --filter desktop tauri build` çalıştır, kur, giriş + görevler + parşömeni dene.
+- [ ] Elle dene (M7): pencerelerin üstüne bırak, pencereyi taşı/küçült (düşmeli), aksayan göreve check-in yap (canavar kesilmeli), ayarlardan çılgın modu kapat.
 <!-- ali -->
 
 ---
@@ -172,7 +176,9 @@ Tauri eklenti adlarını ve API'lerini yazmadan önce güncel Tauri v2 belgeleri
 
 ---
 
-## M7 — Çılgın mod: pencere tırmanışı, görev canavarları
+## [x] M7 — Çılgın mod: pencere tırmanışı, görev canavarları
+
+> **Not:** Pencere üstünde yürüme/düşme, tırmanma, oturma ve görev canavarları hazır; `platforms.ts` testli, platform ve canavar kesme tarayıcıda sahte veriyle doğrulandı. Gerçek pencereler üzerinde elle denenmedi.
 
 **Branch:** `feat/desktop-chaos`
 

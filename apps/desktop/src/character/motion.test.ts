@@ -15,6 +15,9 @@ describe('steer', () => {
     expect(steer({ ...base, mode: 'sleep' }).vx).toBeGreaterThan(0)
     expect(steer({ ...base, mode: 'sleep', x: 800 })).toMatchObject({ vx: 0, arrived: true })
   })
+  it('yavaş karede hedefi aşmadan durur (yön değişmez)', () => {
+    expect(steer({ ...base, mode: 'idle', target: 530, dtMs: 100 })).toMatchObject({ arrived: true, dir: 1 })
+  })
   it('imlece döner', () => {
     expect(steer({ ...base, mode: 'lookAtCursor' }).dir).toBe(-1)
   })

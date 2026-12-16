@@ -27,6 +27,11 @@ export function focusWindow() {
   if (inTauri) void getCurrentWindow().setFocus()
 }
 
+// Çılgın mod açıkken Rust pencere listesini "windows" olayıyla gönderir
+export function setChaos(enabled: boolean) {
+  if (inTauri) void invoke('set_chaos', { enabled })
+}
+
 export function onCursor(handler: (p: Point) => void): () => void {
   if (!inTauri) {
     const move = (e: MouseEvent) => handler({ x: e.clientX, y: e.clientY })

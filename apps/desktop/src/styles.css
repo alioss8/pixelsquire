@@ -436,3 +436,85 @@ body,
     transform: scaleY(0.05);
   }
 }
+
+.monster {
+  position: absolute;
+  bottom: 0;
+  width: 48px;
+  height: 48px;
+}
+
+.monster svg {
+  animation: hop 0.9s ease-in-out infinite;
+  transform-origin: bottom;
+}
+
+.monster:nth-of-type(2n) svg {
+  animation-delay: 0.3s;
+}
+
+@keyframes hop {
+  0%,
+  100% {
+    transform: scale(1.08, 0.9);
+  }
+  50% {
+    transform: translateY(-12px) scale(0.95, 1.05);
+  }
+}
+
+.monster-name {
+  position: absolute;
+  bottom: 56px;
+  right: 0;
+  display: none;
+  padding: 4px 8px;
+  font: bold 12px 'Courier New', monospace;
+  white-space: nowrap;
+  color: #ede4d3;
+  background: #08060d;
+  border: 2px solid #000;
+}
+
+.monster:hover .monster-name {
+  display: block;
+}
+
+.monster i {
+  position: absolute;
+  left: 21px;
+  top: 24px;
+  width: 6px;
+  height: 6px;
+  background: #6abe30;
+  animation: confetti 0.7s steps(8) forwards;
+}
+
+.slash {
+  position: absolute;
+  left: 16px;
+  top: -100px;
+  width: 80px;
+  height: 90px;
+  border-right: 8px solid #fff;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  animation: slash 0.35s ease-out;
+}
+
+.slash.flip {
+  left: -96px;
+  scale: -1 1;
+}
+
+@keyframes slash {
+  from {
+    opacity: 1;
+    rotate: -70deg;
+  }
+  to {
+    opacity: 0;
+    rotate: 60deg;
+  }
+}

@@ -99,6 +99,10 @@ export default function SettingsApp() {
         Windows ile başlat
       </label>
       <label className="check">
+        <input type="checkbox" checked={s.chaos} onChange={(e) => update({ chaos: e.target.checked })} />
+        Çılgın mod (pencere tırmanışı ve görev canavarları)
+      </label>
+      <label className="check">
         <input type="checkbox" checked={s.silent} onChange={(e) => update({ silent: e.target.checked })} />
         Sessiz mod (ses ve kendiliğinden mesaj yok)
       </label>
