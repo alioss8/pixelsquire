@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { authenticateToken } from "@/lib/auth";
+import { isSafeReturnTo } from "@/lib/oauth";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 
 const googleJwks = createRemoteJWKSet(
@@ -70,10 +71,15 @@ export async function GET(request: NextRequest) {
     });
     const googleUser = await prisma.user.findUnique({ where: { googleId } });
 
+    const returnTo = cookieStore.get("oauth_return_to")?.value;
+
     function successResponse() {
       const response = NextResponse.redirect(
-        `${process.env.APP_URL}/auth-success?email=${email}`,
+        isSafeReturnTo(returnTo)
+          ? new URL(returnTo, request.url) // OAuth akışı: izin ekranına geri dön
+          : `${process.env.APP_URL}/auth-success?email=${email}`,
       );
+      response.cookies.delete("oauth_return_to");
       response.cookies.set("token", savedDeviceToken, {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",

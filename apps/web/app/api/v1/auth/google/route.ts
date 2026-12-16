@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
+import { isSafeReturnTo } from "@/lib/oauth";
 
 export async function GET(request: NextRequest) {
   try {
@@ -23,6 +24,18 @@ export async function GET(request: NextRequest) {
       secure: process.env.NODE_ENV === "production",
       maxAge: 600,
     });
+
+    // OAuth (Claude bağlantısı) sırasında girişten sonra izin ekranına dönmek için
+    const returnTo = searchParams.get("return_to");
+    if (isSafeReturnTo(returnTo)) {
+      cookieStore.set("oauth_return_to", returnTo, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        maxAge: 600,
+        path: "/",
+      });
+    }
 
     cookieStore.set("device_token", deviceToken, {
       httpOnly: true,
