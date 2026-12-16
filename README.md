@@ -68,6 +68,15 @@ packages/
   shared/       zod schemas shared by apps
 ```
 
+## Desktop pet
+
+`apps/desktop` is a Tauri v2 app (Windows first): a pixel knight that lives on top of your desktop, patrols the taskbar, shows your quests, celebrates check-ins, keeps watch during focus blocks, sleeps by a campfire and brings the weekly review on Sunday evening. It signs in with OAuth 2.1 + PKCE over a loopback redirect. See [`apps/desktop/README.md`](apps/desktop/README.md).
+
+```bash
+pnpm --filter desktop tauri dev     # needs Rust + MSVC Build Tools
+pnpm --filter desktop tauri build   # Windows installer (unsigned)
+```
+
 ## Connect it to Claude
 
 1. In Claude, add a custom connector with the URL `https://pixelsquire-gamma.vercel.app/api/mcp`.

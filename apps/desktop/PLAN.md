@@ -36,6 +36,7 @@ Bu dosya Claude Code için yazıldı. **Tek ajan, sırayla:** her kilometre taş
 | Nöbette mesaj (M5) | Nöbet ve uyku sırasında kendiliğinden mesaj gelmez; ilk mesaj açılıştan ~3 dk sonra |
 | Tek kopya (M5) | `tauri-plugin-single-instance` eklendi: otomatik başlatma + elle açma iki şövalye çıkarmasın |
 | Ayar penceresi (M5) | Ayrı normal pencere; değişiklik anında kaydedilir ve `settings-changed` olayıyla bildirilir |
+| Parşömen günü (M6) | Yalnızca pazar 20:00–24:00 (uyku saatinden önce); pazartesi sunucu yeni haftayı anlatır. Geliştirmede `VITE_FORCE_SCROLL=1` |
 
 Tauri eklenti adlarını ve API'lerini yazmadan önce güncel Tauri v2 belgelerinden doğrula (opener, store, http, global-shortcut, autostart, positioner; tepsi ikonu çekirdekte).
 
@@ -49,6 +50,7 @@ Tauri eklenti adlarını ve API'lerini yazmadan önce güncel Tauri v2 belgeleri
 - [ ] Refresh denemesi (M3): lokalde `apps/web/lib/oauth.ts` içindeki `ACCESS_TTL_MS`'i geçici 30 sn yapıp bekle; panel hâlâ açılmalı. Sonra geri al.
 - [ ] Prod'da dene (M4): check-in, sağ tıkla geri al, kutlama ve zırh rengi.
 - [ ] Prod'da dene (M5): Ctrl+Alt+K ile 'antrenman yaptım', nöbet/uyku saatlerini değiştir, kapatıp aç (korunmalı), 'Windows ile başlat' (kurulu sürümde).
+- [ ] Kurulum dosyası (M6): diğer programları kapatıp `pnpm --filter desktop tauri build` çalıştır, kur, giriş + görevler + parşömeni dene.
 <!-- ali -->
 
 ---
@@ -156,7 +158,9 @@ Tauri eklenti adlarını ve API'lerini yazmadan önce güncel Tauri v2 belgeleri
 
 ---
 
-## M6 — Pazar parşömeni ve paketleme
+## [ ] M6 — Pazar parşömeni ve paketleme
+
+> **Not:** Kod, testler ve README hazır. Kurulum dosyası **henüz üretilmedi**: `tauri build`, bellek azaldığı için yarıda durduruldu. Parşömen akışı sahte API ile doğrulandı.
 
 **Branch:** `feat/desktop-scroll`
 

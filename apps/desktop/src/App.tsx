@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { BODY, CENTER_X, FOOT_Y, FRAME_SIZE, SCALE } from './character/sprites'
 import { Confetti } from './components/Confetti'
 import { Effects } from './components/Effects'
 import { QuestPanel } from './components/QuestPanel'
 import { QuickInput } from './components/QuickInput'
+import { HeldScroll, ScrollCard } from './components/Scroll'
 import { SleepCard } from './components/SleepCard'
 import { Sprite } from './components/Sprite'
 import { useBubble } from './game/useBubble'
@@ -11,6 +12,7 @@ import { useGame } from './game/useGame'
 import { useHotkey } from './game/useHotkey'
 import { useQuests, type Celebration } from './game/useQuests'
 import { useSchedule } from './game/useSchedule'
+import { useScroll } from './game/useScroll'
 import { useSession } from './game/useSession'
 import { useStreakCheck } from './game/useStreakCheck'
 import { focusWindow, subscribe } from './platform/bridge'
@@ -23,14 +25,17 @@ export default function App() {
   const [panelOpen, setPanelOpen] = useState(false)
   const [confetti, setConfetti] = useState<{ id: number; big: boolean } | null>(null)
   const bubble = useBubble()
-  const { say } = bubble
+  const { say, dismiss: dismissBubble } = bubble
   const { api, loggedIn, login, logout } = useSession(settings.apiBase, say)
 
+  // Parşömen beklerken tıklama panoyu değil parşömeni açar
+  const openScrollRef = useRef<(() => boolean) | null>(null)
   const onClick = useCallback(() => {
+    if (openScrollRef.current?.()) return
     if (loggedIn) setPanelOpen((open) => !open)
     else if (loggedIn === false) say('Önce giriş yapalım, kral! (tepsi menüsü → Giriş yap)')
   }, [loggedIn, say])
-  const { anchorRef, spinRef, floatRef, view, setHold, pointer, send, sound } = useGame(settings, onClick)
+  const { anchorRef, spinRef, floatRef, view, setHold, walkTo, pointer, send, sound } = useGame(settings, onClick)
 
   const celebrate = useCallback(
     (c: Celebration) => {
@@ -52,6 +57,30 @@ export default function App() {
   })
 
   useSchedule({ api, loggedIn, settings, send, say })
+
+  const scroll = useScroll(api, loggedIn, settings, () => {
+    walkTo(
+      window.innerWidth * 0.55,
+      () => {
+        sound('blip')
+        say('Haftanın raporu hazır', 60_000)
+      },
+      window.innerWidth + BODY.width,
+    )
+  })
+  const { open: openScroll } = scroll
+  const scrollKind = scroll.state.kind
+  useEffect(() => {
+    openScrollRef.current =
+      scrollKind === 'waiting'
+        ? () => {
+            dismissBubble()
+            sound('scroll')
+            void openScroll()
+            return true
+          }
+        : null
+  }, [scrollKind, openScroll, sound, dismissBubble])
 
   const [quickOpen, setQuickOpen] = useState(false)
   const [thinking, setThinking] = useState(false)
@@ -153,6 +182,7 @@ export default function App() {
           </div>
         </div>
         <Effects effect={view.effect} flip={view.flip} />
+        {scroll.state.kind === 'waiting' && <HeldScroll flip={view.flip} />}
         {confetti && <Confetti key={confetti.id} big={confetti.big} />}
         <div
           data-hit
@@ -179,6 +209,14 @@ export default function App() {
           />
         )}
       </div>
+      {scroll.state.kind === 'open' && (
+        <ScrollCard
+          text={scroll.state.text}
+          error={scroll.state.error}
+          onRetry={() => void scroll.open()}
+          onClose={scroll.close}
+        />
+      )}
     </>
   )
 }

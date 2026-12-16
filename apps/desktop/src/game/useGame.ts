@@ -60,6 +60,14 @@ export function useGame(settings: Settings, onClick: () => void) {
     world.current.hold = hold
   }, [])
 
+  // Hedef x'e koş; varınca onArrive. from verilirse oradan (ekran dışı olabilir) başlar.
+  const walkTo = useCallback((x: number, onArrive: () => void, from?: number) => {
+    const w = world.current
+    if (from !== undefined && !w.drag) w.body = createBody(from, window.innerHeight)
+    w.target = x
+    w.onArrive = onArrive
+  }, [])
+
   const sound = useCallback((name: SoundName) => {
     const sleeping = world.current.brain?.mode === 'sleep'
     if (shouldPlay({ enabled: settingsRef.current.soundEnabled, silent: settingsRef.current.silent, sleeping })) playSound(name)
@@ -245,6 +253,7 @@ export function useGame(settings: Settings, onClick: () => void) {
     floatRef,
     view,
     setHold,
+    walkTo,
     send,
     sound,
     pointer: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp },
