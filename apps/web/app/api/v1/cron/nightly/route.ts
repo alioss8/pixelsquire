@@ -80,7 +80,7 @@ async function sendSummary(sub: Sub, now: Date) {
     return;
   }
 
-  const quote = await pickMessageByCategory("EVENING");
+  const quote = await pickMessageByCategory(sub.device.userId, "EVENING");
   const body = `Bugün ${completedToday} quest tamamladın!` + (quote ? `\n\n${quote.text}` : "");
   await sendPush(sub, "PixelSquire ⚔️ Günün özeti", body);
 }
@@ -94,14 +94,14 @@ async function processSub(sub: Sub, now: Date) {
   }
 
   if (slot === SLOTS.MORNING) {
-    const quote = await pickMessageByCategory("MORNING");
+    const quote = await pickMessageByCategory(sub.device.userId, "MORNING");
     const body = randomOf(MORNING_INTROS) + (quote ? `\n\n${quote.text}` : "");
     await sendPush(sub, "PixelSquire ⚔️ Kariyer bloğu", body);
     return;
   }
 
   if (slot === SLOTS.WORKOUT) {
-    const quote = await pickMessageByCategory("WORKOUT");
+    const quote = await pickMessageByCategory(sub.device.userId, "WORKOUT");
     const body = randomOf(WORKOUT_INTROS) + (quote ? `\n\n${quote.text}` : "");
     await sendPush(sub, "PixelSquire ⚔️ Talim vakti", body);
   }

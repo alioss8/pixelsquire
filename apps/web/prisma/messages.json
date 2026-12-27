@@ -10,7 +10,17 @@
     "“Zorluk ne kadar büyükse, onu aşmanın şanı da o kadar büyüktür.” — Epikuros",
     "“Her yeni başlangıç, başka bir başlangıcın sonundan gelir.” — Seneca",
     "“Kader, isteyeni yönlendirir; istemeyeni sürükler.” — Seneca",
-    "“Hemen yaşamaya başla ve her günü ayrı bir hayat say.” — Seneca"
+    "“Hemen yaşamaya başla ve her günü ayrı bir hayat say.” — Seneca",
+    "“Zar atıldı.” — Julius Caesar",
+    "“Başlayan, işin yarısını yapmıştır. Cesaret et, başla!” — Horatius",
+    "“İşini yarına, öbür güne bırakma.” — Hesiodos",
+    "“Bütün hayatını bir anda düşünüp kendini ezme.” — Marcus Aurelius",
+    "“On bin yıl yaşayacakmış gibi davranma.” — Marcus Aurelius",
+    "“Gelecek seni kaygılandırmasın. Oraya vardığında, bugün kullandığın aklı yanında götüreceksin.” — Marcus Aurelius",
+    "“Her şey bize yabancıdır; yalnızca zaman bizimdir.” — Seneca",
+    "“Zor işi henüz kolayken, büyük işi henüz küçükken yap.” — Lao Tzu",
+    "“Hız, savaşın özüdür.” — Sun Tzu",
+    "“Yüreğim, kalk ve diren.” — Arkhilokhos"
   ],
   "GOAL_NUDGE": [
     "“İyi bir insanın nasıl olması gerektiğini tartışmayı bırak, öyle ol.” — Marcus Aurelius",
@@ -24,7 +34,17 @@
     "“Önemli olan hayatın uzunluğu değil, iyi yaşanmasıdır.” — Seneca",
     "“Başlamak, işin yarısıdır.” — Aristoteles",
     "“Hayat, ölümlülere hiçbir şeyi büyük emek olmadan vermez.” — Horatius",
-    "“Zor olduğu için cesaret edemiyor değiliz; cesaret edemediğimiz için zor.” — Seneca"
+    "“Zor olduğu için cesaret edemiyor değiliz; cesaret edemediğimiz için zor.” — Seneca",
+    "“Yararsız hiçbir şey yapma.” — Miyamoto Musashi",
+    "“Kendini hafife, dünyayı ciddiye al.” — Miyamoto Musashi",
+    "“Her yerde olan, hiçbir yerdedir.” — Seneca",
+    "“İyi olmanın büyük kısmı, iyi olmayı istemektir.” — Seneca",
+    "“Okur olmak istiyorsan oku, yazar olmak istiyorsan yaz.” — Epiktetos",
+    "“İlkelerinden söz etme, onlara göre yaşa.” — Epiktetos",
+    "“Huzur istiyorsan az iş yap, ama gerekli olanı yap.” — Marcus Aurelius",
+    "“Bir şey sana zor geliyor diye insanın gücünü aştığını sanma.” — Marcus Aurelius",
+    "“Savaşta her şey basittir, ama en basit şey zordur.” — Clausewitz",
+    "“Kim olduğunu öğren ve öyle ol.” — Pindaros"
   ],
   "STREAK": [
     "{streak} gündür hattı tutuyorsun. “Bugün, dünkü kendine karşı kazandığın zaferdir.” — Miyamoto Musashi",
@@ -34,7 +54,15 @@
     "{streak} gündür vazgeçmedin. “Yavaş gitmen önemli değil, yeter ki durma.” — Konfüçyüs",
     "{streak} günlük seri! “Su damlası taşı gücüyle değil, durmadan düşerek deler.” — Ovidius",
     "{streak} gündür nöbettesin. “İyi yaşam azar azar kazanılır, ama kendisi az bir şey değildir.” — Kıtionlu Zenon",
-    "{streak} gündür sancak elinde. “Bin millik yolculuk tek bir adımla başlar.” — Lao Tzu"
+    "{streak} gündür sancak elinde. “Bin millik yolculuk tek bir adımla başlar.” — Lao Tzu",
+    "{streak} gündür biriktiriyorsun. “Aza az eklersen ve bunu sık yaparsan, az çok olur.” — Hesiodos",
+    "{streak} günlük seri! “Her alışkanlık kendi eylemiyle büyür: Yürüyen yürüdükçe, koşan koştukça güçlenir.” — Epiktetos",
+    "{streak} gündür buradasın. “İnsanlar işi çoğu zaman tam bitecekken bozar. Sonunda da başındaki kadar dikkatli ol.” — Lao Tzu",
+    "{streak} gün oldu. “Dağı bitirmeye bir sepet toprak kala durursam, duran benim.” — Konfüçyüs",
+    "{streak} gündür yerinden oynamadın. “Dalgaların durmadan çarptığı kaya gibi ol. O dimdik durur, sular çevresinde diner.” — Marcus Aurelius",
+    "{streak} günlük seri! “Azimli emek her şeyin üstesinden gelir.” — Vergilius",
+    "{streak} gündür kök salıyorsun. “Rüzgâr yemeyen ağaç sağlam kök salmaz.” — Seneca",
+    "{streak} gündür ateş yanıyor. “Güçlü ateş, içine atılan her şeyi aleve ve ışığa çevirir.” — Marcus Aurelius"
   ],
   "EVENING": [
     "“İnsanları rahatsız eden olaylar değil, olaylar hakkındaki yargılarıdır.” — Epiktetos",
@@ -48,7 +76,16 @@
     "“Bazı şeyler elimizdedir, bazıları değildir.” — Epiktetos",
     "“Zihne dinlenme verilmeli; dinlenen zihin daha güçlü kalkar.” — Seneca",
     "“Kimse aynı nehre iki kez giremez.” — Herakleitos",
-    "“Mutlu bir hayat için çok az şey gerekir; hepsi senin içinde, düşünme biçimindedir.” — Marcus Aurelius"
+    "“Mutlu bir hayat için çok az şey gerekir; hepsi senin içinde, düşünme biçimindedir.” — Marcus Aurelius",
+    "“Dayan yüreğim, bundan beterine de dayandın.” — Homeros, Odysseia",
+    "“Belki bir gün bunları hatırlamak bile bize keyif verecek.” — Vergilius",
+    "“Tökezlersen yılma, yeniden başla.” — Marcus Aurelius",
+    "“İçine bak. İyiliğin kaynağı oradadır; kazdıkça akar.” — Marcus Aurelius",
+    "“En iyi intikam, sana kötülük edene benzememektir.” — Marcus Aurelius",
+    "“Öfkenin en büyük ilacı beklemektir.” — Seneca",
+    "“Olayların istediğin gibi olmasını bekleme. Olduğu gibi olmasını iste, huzur bulursun.” — Epiktetos",
+    "“Yaşadığın sürece nasıl yaşayacağını öğrenmeye devam et.” — Seneca",
+    "“Zor zamanda soğukkanlılığını koru.” — Horatius"
   ],
   "CELEBRATE": [
     "“Geldim, gördüm, yendim.” — Julius Caesar",
@@ -60,7 +97,15 @@
     "“Bir yol bulacağız ya da bir yol açacağız.” — Hannibal",
     "“Kendini fethetmek, zaferlerin en büyüğüdür.” — Platon",
     "“Yeryüzünden yıldızlara giden yol kolay değildir.” — Seneca",
-    "“Zafer, en çok sabredenindir.” — Napolyon"
+    "“Zafer, en çok sabredenindir.” — Napolyon",
+    "“Zaferde kendini yenen, iki kez yener.” — Publilius Syrus",
+    "“Başkasını yenen güçlüdür, kendini yenen daha da güçlü.” — Lao Tzu",
+    "“En güçlü insan, kendine hükmedendir.” — Seneca",
+    "“Kazandığında fazla böbürlenme, kaybettiğinde eve kapanıp ağlama.” — Arkhilokhos",
+    "“Ateş altını sınar, zorluk güçlü insanı.” — Seneca",
+    "“Yenilmezlik senin elindedir.” — Sun Tzu",
+    "“Doğru değilse yapma, gerçek değilse söyleme.” — Marcus Aurelius",
+    "“Tek bir şeyden on bin şeyi bil.” — Miyamoto Musashi"
   ],
   "WORKOUT": [
     "“Kalkanınla ya da kalkanının üstünde dön.” — Spartalı anneler (Plutarkhos)",
@@ -70,6 +115,14 @@
     "“Bedeninin ne kadar güçlü olabileceğini görmeden yaşlanmak insana yakışmaz.” — Sokrates",
     "“Antrenmanda zor, savaşta kolay.” — Aleksandr Suvorov",
     "“Beden, ruhun emirlerine uyacak kadar güçlü olmalıdır.” — Jean-Jacques Rousseau",
-    "“Zorluklar zihni güçlendirir, tıpkı emeğin bedeni güçlendirdiği gibi.” — Seneca"
+    "“Zorluklar zihni güçlendirir, tıpkı emeğin bedeni güçlendirdiği gibi.” — Seneca",
+    "“Yapabiliyorlar, çünkü yapabileceklerine inanıyorlar.” — Vergilius",
+    "“Tanrılar erdemin önüne ter koydu.” — Hesiodos",
+    "“Doğa az sayıda yiğit yaratır, gerisini çalışma ve iyi eğitim yetiştirir.” — Vegetius",
+    "“Onların talimi kansız savaş, savaşı kanlı talimdir.” — Josephus (Roma ordusu için)",
+    "“Zorlukla karşılaşınca hatırla: Tanrı, bir antrenör gibi seni güçlü bir rakiple eşleştirdi.” — Epiktetos",
+    "“Savaşta da günlük hayatta da kararlı ama sakin ol.” — Miyamoto Musashi",
+    "“Zaferi kalabalık değil, talim ve ustalık getirir.” — Vegetius",
+    "“Kazanan komutan, savaştan önce çok hesap yapar.” — Sun Tzu"
   ]
 }
