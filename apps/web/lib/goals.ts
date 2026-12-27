@@ -94,9 +94,14 @@ export async function undoCheckin(goal: GoalLike, userId: string, today: Date) {
 }
 
 // ---------- Okuma ve yönetim: REST route'ları ve MCP araçları bunları paylaşır ----------
+// Henüz başlamamış challenge'ın görevleri listede görünmez.
+const startedBy = (today: Date) => ({
+  OR: [{ challengeId: null }, { challenge: { startDate: { lte: today } } }],
+});
+
 export async function listGoals(userId: string, today: Date) {
   const goals = await prisma.goal.findMany({
-    where: { userId, archivedAt: null },
+    where: { userId, archivedAt: null, ...startedBy(today) },
     orderBy: { createdAt: "asc" },
   });
 
@@ -127,15 +132,20 @@ export async function weeklyHistory(userId: string, timezone: string, today: Dat
   from.setUTCDate(from.getUTCDate() - 6);
 
   const goals = await prisma.goal.findMany({
-    where: { userId, archivedAt: null },
-    include: { checkins: { where: { date: { gte: from, lte: today } } } },
+    where: { userId, archivedAt: null, ...startedBy(today) },
+    include: {
+      checkins: { where: { date: { gte: from, lte: today } } },
+      challenge: { select: { startDate: true } },
+    },
   });
 
   // Hedefin eklendiği gün ile bugün arasındaki gün sayısı (+1), en fazla 7
   const DAY_MS = 1000 * 60 * 60 * 24;
-  const trackedDays = (createdAt: Date) => {
+  // Challenge görevi önceden eklenmiş olabilir; o zaman sayım challenge'ın ilk gününden başlar.
+  const trackedDays = (createdAt: Date, challengeStart?: Date) => {
     const created = new Date(formatInTimeZone(createdAt, timezone, "yyyy-MM-dd") + "T00:00:00Z");
-    const days = Math.floor((today.getTime() - created.getTime()) / DAY_MS) + 1;
+    const start = Math.max(created.getTime(), challengeStart?.getTime() ?? 0);
+    const days = Math.floor((today.getTime() - start) / DAY_MS) + 1;
     return Math.min(7, Math.max(1, days));
   };
 
@@ -152,7 +162,7 @@ export async function weeklyHistory(userId: string, timezone: string, today: Dat
         target: g.target,
         doneCount: g.checkins.length,
         doneAmount: g.checkins.reduce((toplam, c) => toplam + c.amount, 0),
-        trackedDays: trackedDays(g.createdAt),
+        trackedDays: trackedDays(g.createdAt, g.challenge?.startDate),
         weekTotal: g.checkins.filter((c) => c.date >= monday).reduce((t, c) => t + c.amount, 0),
         daysLeftInWeek: daysLeft,
       };

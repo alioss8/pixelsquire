@@ -94,6 +94,9 @@ export function Nav({
             <Link href="/quests" style={linkStyle("/quests")}>
               Questler
             </Link>
+            <Link href="/challenge" style={linkStyle("/challenge")}>
+              Challenge
+            </Link>
           </div>
         </div>
 
@@ -159,6 +162,9 @@ export function Nav({
           </Link>
           <Link href="/quests" style={linkStyle("/quests")} onClick={() => setMenuOpen(false)}>
             Questler
+          </Link>
+          <Link href="/challenge" style={linkStyle("/challenge")} onClick={() => setMenuOpen(false)}>
+            Challenge
           </Link>
           {!user && (
             <p style={{ margin: 0, fontSize: 12, color: "var(--tan-500)", maxWidth: 260 }}>

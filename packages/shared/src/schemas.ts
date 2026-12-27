@@ -32,3 +32,22 @@ export type CreateGoalInput = z.infer<typeof CreateGoalInput>
 export type UpdateGoalInput = z.infer<typeof UpdateGoalInput>
 export type CheckinInput = z.infer<typeof CheckinInput>
 export type NextMessageResponse = z.infer<typeof NextMessageResponse>
+
+// Challenge: belli gün süren, birkaç günlük görevden oluşan plan
+export const CreateChallengeInput = z.object({
+  title: z.string().trim().min(1).max(60),
+  startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  days: z.number().int().min(3).max(100),
+  tasks: z
+    .array(
+      z.object({
+        title: z.string().trim().min(1).max(120),
+        cue: z.string().trim().max(60).optional(), // ne zaman: "yeğen uyuyunca"
+        minimum: z.string().trim().max(80).optional(), // kötü günün asgarisi: "5 dk"
+      }),
+    )
+    .min(1)
+    .max(5),
+})
+
+export type CreateChallengeInput = z.infer<typeof CreateChallengeInput>
