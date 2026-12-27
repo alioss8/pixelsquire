@@ -19,6 +19,7 @@ model User {
   oauthCodes    OAuthCode[]
   oauthGrants   OAuthGrant[]
   weeklyReviews WeeklyReview[]
+  challenges    Challenge[]
 }
 
 model Device {
@@ -70,7 +71,29 @@ model Goal {
   user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   target     Int       @default(1)
 
+  // Challenge görevleri de normal görevdir: check-in, XP, seri ve MCP hepsi aynı yoldan çalışır.
+  challengeId String?
+  challenge   Challenge? @relation(fields: [challengeId], references: [id], onDelete: SetNull)
+  cue         String? // ne zaman yapılacak
+  minimum     String? // kötü günün asgarisi
+
   @@index([userId, archivedAt])
+  @@index([challengeId])
+}
+
+// Belli gün süren plan. Görevleri Goal satırlarıdır; bitince arşivlenirler.
+model Challenge {
+  id         String    @id @default(cuid())
+  userId     String
+  title      String
+  startDate  DateTime  @db.Date
+  days       Int
+  finishedAt DateTime? // null = sürüyor; kullanıcı başına en fazla bir tane
+  createdAt  DateTime  @default(now())
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  goals      Goal[]
+
+  @@index([userId, finishedAt])
 }
 
 model Checkin {
