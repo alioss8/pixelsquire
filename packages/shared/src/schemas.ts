@@ -18,12 +18,13 @@ export const CreateGoalInput = z.object({
 
 export const UpdateGoalInput = z
   .object({
+    title: z.string().trim().min(1).max(120).optional(),
     cadence: GoalCadence.optional(),
     target: GoalTarget.optional(),
     reminderTime: ReminderTime.nullable().optional(), // null = hatırlatmayı kaldır
   })
   .refine((v) => Object.values(v).some((x) => x !== undefined), {
-    message: 'cadence, target ya da reminderTime gerekli',
+    message: 'title, cadence, target ya da reminderTime gerekli',
   })
 
 export const CheckinInput = z.object({

@@ -2,102 +2,116 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { EMPTY_GOAL, GoalForm, type GoalDraft } from "@/components/layout/GoalForm";
+import { GoalRow } from "@/components/layout/GoalRow";
+import { Nav } from "@/components/layout/Nav";
+import { ReminderHint } from "@/components/layout/ReminderHint";
+import { MascotStage } from "@/components/mascot/MascotStage";
+import { Scene } from "@/components/mascot/Scene";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { MascotStage } from "@/components/mascot/MascotStage";
-import { Nav } from "@/components/layout/Nav";
-import { QuestRow, type Quest } from "@/components/layout/QuestRow";
-import { ReminderHint } from "@/components/layout/ReminderHint";
-import { Scene } from "@/components/mascot/Scene";
+import { isSettled, splitGoals, type GoalView } from "@/lib/goal-list-rules";
 import { ensureSession, fetchSummary, type SessionSummary } from "@/lib/session";
+
+const panel: React.CSSProperties = { background: "var(--surface-glass-strong)" };
+const overScene: React.CSSProperties = { color: "var(--parchment-100)", textShadow: "0 1px 4px rgba(0,0,0,0.9)" };
+
+function request(path: string, method: string, body?: unknown) {
+  return fetch(`/api/v1/goals${path}`, {
+    method,
+    credentials: "include",
+    ...(body ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {}),
+  });
+}
 
 export function Quests() {
   const [session, setSession] = useState<SessionSummary | null>(null);
-  const [quests, setQuests] = useState<Quest[] | null>(null);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [justCheckedId, setJustCheckedId] = useState<string | null>(null);
-  const [xpGainedId, setXpGainedId] = useState<{ id: string; amount: number } | null>(null);
+  const [goals, setGoals] = useState<GoalView[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [celebrate, setCelebrate] = useState<{ id: string; xp: number } | null>(null);
   const [levelUp, setLevelUp] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function loadQuests() {
-    const res = await fetch("/api/v1/goals", { credentials: "include" });
-    if (!res.ok) return;
-    setQuests(await res.json());
+  async function loadGoals() {
+    const res = await request("", "GET");
+    if (!res.ok) throw new Error("load failed");
+    setGoals(await res.json());
+    setFailed(false);
   }
 
-  useEffect(() => {
+  function start() {
     ensureSession()
       .then(setSession)
-      .catch(() => {})
-      .finally(loadQuests);
-  }, []);
-
-  function flashError(message: string) {
-    setError(message);
-    setTimeout(() => setError(null), 3000);
+      .then(loadGoals)
+      .catch(() => setFailed(true));
   }
 
-  async function toggle(id: string) {
-    const quest = quests?.find((q) => q.id === id);
-    if (!quest) return;
-    const wasDone = quest.doneToday;
+  useEffect(start, []);
+
+  // Sunucuya yazar, sonra listeyi tazeler. Hata olursa mesaj gösterir ve null döner.
+  async function save(path: string, method: string, body: unknown, failMessage: string) {
+    setError(null);
     try {
-      const res = await fetch(`/api/v1/goals/${id}/checkin`, {
-        method: wasDone ? "DELETE" : "POST",
-        credentials: "include",
-      });
-      if (!res.ok) throw new Error("checkin failed");
+      const res = await request(path, method, body);
+      if (!res.ok) throw new Error("request failed");
       const data = await res.json();
+      await loadGoals();
+      return data;
+    } catch {
+      setError(failMessage);
+      return null;
+    }
+  }
 
-      if (!wasDone) {
-        setJustCheckedId(id);
-        setTimeout(() => setJustCheckedId(null), 1500);
+  async function mark(id: string, method: "POST" | "DELETE") {
+    setBusyId(id);
+    const data = await save(`/${id}/checkin`, method, undefined, "İşaretlenemedi, tekrar dener misin?");
+    setBusyId(null);
+    if (!data) return;
 
-        if (data.xpGained > 0) {
-          setXpGainedId({ id, amount: data.xpGained });
-          setTimeout(() => setXpGainedId(null), 1400);
-        }
-
-        if (session && typeof data.level === "number" && data.level > session.level) {
-          setLevelUp(data.level);
-          setTimeout(() => setLevelUp(null), 2600);
-        }
+    if (method === "POST") {
+      setCelebrate({ id, xp: data.xpGained });
+      setTimeout(() => setCelebrate((c) => (c?.id === id ? null : c)), 1500);
+      if (session && data.level > session.level) {
+        setLevelUp(data.level);
+        setTimeout(() => setLevelUp(null), 2600);
       }
-
-      fetchSummary().then((s) => s && setSession(s));
-      await loadQuests();
-    } catch {
-      flashError("Bir şeyler ters gitti kral, tekrar dener misin?");
     }
+    fetchSummary().then((s) => s && setSession(s));
   }
 
-  async function updateQuest(id: string, patch: Partial<Pick<Quest, "cadence" | "reminderTime">>, failMessage: string) {
-    setQuests((prev) => prev?.map((q) => (q.id === id ? { ...q, ...patch } : q)) ?? prev);
-    try {
-      const res = await fetch(`/api/v1/goals/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify(patch),
-      });
-      if (!res.ok) throw new Error("goal update failed");
-    } catch {
-      flashError(failMessage);
-      await loadQuests();
-    }
+  async function add({ reminderTime, ...draft }: GoalDraft) {
+    const body = reminderTime ? { ...draft, reminderTime } : draft;
+    const ok = Boolean(await save("", "POST", body, "Hedef eklenemedi, tekrar dener misin?"));
+    if (ok) setAdding(false);
+    return ok;
   }
 
-  async function confirmDelete(id: string) {
-    try {
-      const res = await fetch(`/api/v1/goals/${id}`, { method: "DELETE", credentials: "include" });
-      if (!res.ok) throw new Error("delete failed");
-      setDeletingId(null);
-      await loadQuests();
-    } catch {
-      flashError("Quest silinemedi kral, tekrar dener misin?");
-    }
-  }
+  const { open, settled, challenge } = splitGoals(goals ?? []);
+  const challengeDone = challenge.filter(isSettled).length;
+  const isEmpty = goals !== null && open.length + settled.length === 0;
+
+  const row = (goal: GoalView) => (
+    <GoalRow
+      key={goal.id}
+      goal={goal}
+      busy={busyId === goal.id}
+      justChecked={celebrate?.id === goal.id}
+      xpGained={celebrate?.id === goal.id && celebrate.xp > 0 ? celebrate.xp : null}
+      onCheckin={() => mark(goal.id, "POST")}
+      onUndo={() => mark(goal.id, "DELETE")}
+      onSave={async ({ title, cadence, target, reminderTime }) =>
+        Boolean(
+          await save(`/${goal.id}`, "PATCH", { title, cadence, target, reminderTime }, "Kaydedilemedi, tekrar dener misin?"),
+        )
+      }
+      onDelete={async () => {
+        await save(`/${goal.id}`, "DELETE", undefined, "Silinemedi, tekrar dener misin?");
+      }}
+    />
+  );
 
   return (
     <Scene>
@@ -107,102 +121,97 @@ export function Quests() {
         xpIntoLevel={session?.xpIntoLevel}
         xpForNextLevel={session?.xpForNextLevel}
       />
-      <div
+      <main
         style={{
           flex: 1,
-          maxWidth: 560,
+          maxWidth: 600,
           width: "100%",
           margin: "0 auto",
           padding: "32px 20px 96px",
           boxSizing: "border-box",
           display: "flex",
           flexDirection: "column",
-          gap: 14,
+          gap: 12,
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          <h1 style={{ fontFamily: "var(--font-display)", color: "var(--gold-400)", fontSize: 22, margin: 0, textShadow: "0 2px 6px rgba(0,0,0,0.8)" }}>
-            Questlerin
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, minHeight: 44 }}>
+          <h1 style={{ fontFamily: "var(--font-display)", color: "var(--gold-400)", fontSize: 24, margin: 0, textShadow: "0 2px 6px rgba(0,0,0,0.8)" }}>
+            Hedeflerin
           </h1>
+          {goals !== null && !adding && !isEmpty && (
+            <Button size="sm" onClick={() => setAdding(true)} style={{ minHeight: 40 }}>
+              Hedef ekle
+            </Button>
+          )}
         </div>
 
-        {session?.streakAtRisk && (
-          <Card variant="glass" style={{ borderColor: "var(--state-danger)", display: "flex", alignItems: "center", gap: 12 }}>
-            <span style={{ fontSize: 20 }}>⚠️</span>
-            <p style={{ margin: 0, fontSize: 13, color: "var(--parchment-100)" }}>
-              {session.streak} günlük serin tehlikede kral! Bugün henüz hiç quest tamamlamadın.
-            </p>
+        {error && (
+          <Card variant="glass" role="alert" style={{ ...panel, borderColor: "var(--state-danger)" }}>
+            <p style={{ margin: 0, fontSize: 13 }}>{error}</p>
           </Card>
         )}
 
-        {error && (
-          <Card variant="glass" style={{ borderColor: "var(--state-danger)" }}>
-            <p style={{ margin: 0, fontSize: 13, color: "var(--parchment-100)" }}>{error}</p>
+        {adding && (
+          <Card variant="glass" style={panel}>
+            <GoalForm initial={EMPTY_GOAL} submitLabel="Ekle" onSubmit={add} onCancel={() => setAdding(false)} />
+          </Card>
+        )}
+
+        {session?.streakAtRisk && (
+          <Card variant="glass" style={{ ...panel, borderColor: "var(--accent-gold)", padding: "12px 16px" }}>
+            <p style={{ margin: 0, fontSize: 13 }}>
+              {session.streak} günlük serin var. Korumak için bugün bir hedef işaretle.
+            </p>
           </Card>
         )}
 
         {levelUp && (
-          <Card
-            variant="glass"
-            style={{ display: "flex", alignItems: "center", gap: 12, borderColor: "var(--accent-gold)" }}
-          >
+          <Card variant="glass" role="status" style={{ ...panel, display: "flex", alignItems: "center", gap: 12, borderColor: "var(--accent-gold)" }}>
             <MascotStage state="happy" frame={false} size={56} />
-            <p style={{ margin: 0, fontSize: 14, color: "var(--gold-400)", fontWeight: 700 }}>
-              Seviye atladın! Şimdi Lv. {levelUp} kral ⚔️
-            </p>
+            <p style={{ margin: 0, fontSize: 14, color: "var(--gold-400)", fontWeight: 700 }}>Seviye atladın! Artık {levelUp}. seviyesin.</p>
           </Card>
         )}
 
-        {quests?.some((q) => q.reminderTime) && <ReminderHint />}
+        {goals?.some((g) => g.reminderTime) && <ReminderHint />}
 
-        {quests === null ? (
-          <p style={{ color: "var(--parchment-100)", fontSize: 14, textShadow: "0 1px 4px rgba(0,0,0,0.9)" }}>Yükleniyor...</p>
-        ) : quests.length === 0 ? (
-          <Card
-            variant="glass"
-            style={{
-              textAlign: "center",
-              padding: "40px 20px",
-              color: "var(--tan-400)",
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              gap: 10,
-            }}
-          >
-            <MascotStage state="sad" frame={false} size={72} />
-            <p style={{ margin: 0, fontSize: 15 }}>Hiç quest yok kral.</p>
-            <p style={{ margin: "6px 0 0", fontSize: 13 }}>Ana sayfadan ilk hedefini ekle, buraya düşsün.</p>
-            <div style={{ marginTop: 16 }}>
-              <Link href="/">
-                <Button variant="primary" size="sm">
-                  Quest Ekle
-                </Button>
-              </Link>
-            </div>
-          </Card>
-        ) : (
-          quests.map((q) => (
-            <QuestRow
-              key={q.id}
-              quest={q}
-              onToggle={toggle}
-              onDeleteRequest={setDeletingId}
-              confirming={deletingId === q.id}
-              onConfirmDelete={confirmDelete}
-              onCancelDelete={() => setDeletingId(null)}
-              justChecked={justCheckedId === q.id}
-              xpGained={xpGainedId?.id === q.id ? xpGainedId.amount : null}
-              onCadenceChange={(id, cadence) =>
-                updateQuest(id, { cadence }, "Tekrar sıklığı güncellenemedi, tekrar dener misin?")
-              }
-              onReminderChange={(id, reminderTime) =>
-                updateQuest(id, { reminderTime }, "Hatırlatma saati kaydedilemedi, tekrar dener misin?")
-              }
-            />
-          ))
+        {challenge.length > 0 && (
+          <Link href="/challenge" style={{ textDecoration: "none" }}>
+            <Card variant="glass" style={{ ...panel, display: "flex", justifyContent: "space-between", gap: 12, padding: "12px 16px", fontSize: 14 }}>
+              <span>
+                <strong>Challenge</strong> · bugün {challengeDone}/{challenge.length}
+              </span>
+              <span style={{ color: "var(--gold-400)", fontWeight: 700 }}>Aç</span>
+            </Card>
+          </Link>
         )}
-      </div>
+
+        {failed && (
+          <Card variant="glass" style={panel}>
+            <p style={{ margin: "0 0 12px", fontSize: 14 }}>Hedefler yüklenemedi.</p>
+            <Button size="sm" onClick={start}>
+              Tekrar dene
+            </Button>
+          </Card>
+        )}
+        {goals === null && !failed && <p style={{ ...overScene, fontSize: 14 }}>Yükleniyor...</p>}
+
+        {isEmpty && !adding && (
+          <Card variant="glass" style={{ ...panel, textAlign: "center", padding: "32px 20px", display: "flex", flexDirection: "column", alignItems: "center", gap: 14 }}>
+            <MascotStage state="idle" frame={false} size={72} />
+            <p style={{ margin: 0, fontSize: 15 }}>Henüz hedefin yok. Küçük bir şeyle başla.</p>
+            <Button onClick={() => setAdding(true)}>Hedef ekle</Button>
+          </Card>
+        )}
+
+        {open.map(row)}
+        {goals !== null && settled.length > 0 && open.length === 0 && (
+          <p style={{ ...overScene, margin: "4px 0", fontSize: 15, fontWeight: 700 }}>Bugünlük hepsi tamam.</p>
+        )}
+        {settled.length > 0 && open.length > 0 && (
+          <h2 style={{ ...overScene, margin: "12px 0 0", fontSize: 14, fontWeight: 700 }}>Bugünlük tamam ({settled.length})</h2>
+        )}
+        {settled.map(row)}
+      </main>
     </Scene>
   );
 }
