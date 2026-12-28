@@ -3,13 +3,15 @@ import { prisma } from "@/lib/db";
 import { formatInTimeZone } from "date-fns-tz";
 import { getWebPush } from "@/lib/push";
 import { pickMessageByCategory } from "@/lib/messages";
+import { goalsToRemind } from "@/lib/goals";
+import { todayFor } from "@/lib/goals-rules";
+import { localSlot, reminderMessage } from "@/lib/reminder-rules";
 import { calcStreak } from "@/lib/streak";
 
-// Günlük rutin bildirimleri (cihazın yerel saatine göre).
+// Herkese giden sabit bildirimler (cihazın yerel saatine göre). Göreve özel saatler Goal.reminderTime'da.
 // Cron'un 30 dakikada bir çalışması gerekiyor, yoksa :30'lu slotlar atlanır.
 const SLOTS = {
   MORNING: "09:30", // sabah kariyer bloğu
-  WORKOUT: "16:30", // antrenman / yürüyüş
   SUMMARY: "21:00", // günlük özet
 } as const;
 
@@ -17,12 +19,6 @@ const MORNING_INTROS = [
   "Sabah bloğu başlıyor şövalye. Kılıcını kariyerin için kuşan.",
   "Güneş doğdu, kale seni bekliyor. Kariyer bloğu vakti.",
   "Zihnin en keskin saatleri bunlar. Masaya otur, işe koyul.",
-];
-
-const WORKOUT_INTROS = [
-  "Kılıçlar çekilsin, antrenman vakti! Off günündeysen yürüyüşe çık.",
-  "Zırhı giy şövalye, beden de bir kaledir. Antrenman ya da yürüyüş zamanı.",
-  "Talim saati geldi. Bugün antrenman günü değilse en azından yürü.",
 ];
 
 type Sub = Awaited<ReturnType<typeof prisma.pushSubscription.findMany>>[number] & {
@@ -33,13 +29,7 @@ function randomOf<T>(items: readonly T[]): T {
   return items[Math.floor(Math.random() * items.length)];
 }
 
-// Yerel saati 30 dakikalık slota yuvarlar: 09:41 → "09:30", 21:05 → "21:00"
-function localSlot(now: Date, timezone: string): string {
-  const [hour, minute] = formatInTimeZone(now, timezone, "HH:mm").split(":");
-  return `${hour}:${Number(minute) < 30 ? "00" : "30"}`;
-}
-
-async function sendPush(sub: Sub, title: string, body: string) {
+async function sendPush(sub: Sub, title: string, body: string, url = "/") {
   const webpush = getWebPush();
   try {
     await webpush.sendNotification(
@@ -47,7 +37,7 @@ async function sendPush(sub: Sub, title: string, body: string) {
         endpoint: sub.endpoint,
         keys: { p256dh: sub.p256dh, auth: sub.auth },
       },
-      JSON.stringify({ title, body }),
+      JSON.stringify({ title, body, url }),
     );
   } catch (err) {
     const statusCode = (err as { statusCode?: number }).statusCode;
@@ -86,7 +76,14 @@ async function sendSummary(sub: Sub, now: Date) {
 }
 
 async function processSub(sub: Sub, now: Date) {
-  const slot = localSlot(now, sub.device.timezone);
+  const { timezone, userId } = sub.device;
+  const slot = localSlot(now, timezone);
+
+  const waiting = await goalsToRemind(userId, slot, todayFor(timezone, now));
+  if (waiting.length > 0) {
+    const { title, body } = reminderMessage(waiting);
+    await sendPush(sub, title, body, "/quests");
+  }
 
   if (slot === SLOTS.SUMMARY) {
     await sendSummary(sub, now);
@@ -98,12 +95,6 @@ async function processSub(sub: Sub, now: Date) {
     const body = randomOf(MORNING_INTROS) + (quote ? `\n\n${quote.text}` : "");
     await sendPush(sub, "PixelSquire ⚔️ Kariyer bloğu", body);
     return;
-  }
-
-  if (slot === SLOTS.WORKOUT) {
-    const quote = await pickMessageByCategory(sub.device.userId, "WORKOUT");
-    const body = randomOf(WORKOUT_INTROS) + (quote ? `\n\n${quote.text}` : "");
-    await sendPush(sub, "PixelSquire ⚔️ Talim vakti", body);
   }
 }
 

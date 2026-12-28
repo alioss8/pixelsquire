@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/Card";
 import { MascotStage } from "@/components/mascot/MascotStage";
 import { Nav } from "@/components/layout/Nav";
 import { QuestRow, type Quest } from "@/components/layout/QuestRow";
+import { ReminderHint } from "@/components/layout/ReminderHint";
 import { Scene } from "@/components/mascot/Scene";
 import { ensureSession, fetchSummary, type SessionSummary } from "@/lib/session";
 
@@ -71,18 +72,18 @@ export function Quests() {
     }
   }
 
-  async function changeCadence(id: string, cadence: string) {
-    setQuests((prev) => prev?.map((q) => (q.id === id ? { ...q, cadence } : q)) ?? prev);
+  async function updateQuest(id: string, patch: Partial<Pick<Quest, "cadence" | "reminderTime">>, failMessage: string) {
+    setQuests((prev) => prev?.map((q) => (q.id === id ? { ...q, ...patch } : q)) ?? prev);
     try {
       const res = await fetch(`/api/v1/goals/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ cadence }),
+        body: JSON.stringify(patch),
       });
-      if (!res.ok) throw new Error("cadence update failed");
+      if (!res.ok) throw new Error("goal update failed");
     } catch {
-      flashError("Tekrar sıklığı güncellenemedi kral, tekrar dener misin?");
+      flashError(failMessage);
       await loadQuests();
     }
   }
@@ -152,6 +153,8 @@ export function Quests() {
           </Card>
         )}
 
+        {quests?.some((q) => q.reminderTime) && <ReminderHint />}
+
         {quests === null ? (
           <p style={{ color: "var(--parchment-100)", fontSize: 14, textShadow: "0 1px 4px rgba(0,0,0,0.9)" }}>Yükleniyor...</p>
         ) : quests.length === 0 ? (
@@ -190,7 +193,12 @@ export function Quests() {
               onCancelDelete={() => setDeletingId(null)}
               justChecked={justCheckedId === q.id}
               xpGained={xpGainedId?.id === q.id ? xpGainedId.amount : null}
-              onCadenceChange={changeCadence}
+              onCadenceChange={(id, cadence) =>
+                updateQuest(id, { cadence }, "Tekrar sıklığı güncellenemedi, tekrar dener misin?")
+              }
+              onReminderChange={(id, reminderTime) =>
+                updateQuest(id, { reminderTime }, "Hatırlatma saati kaydedilemedi, tekrar dener misin?")
+              }
             />
           ))
         )}

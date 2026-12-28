@@ -49,6 +49,14 @@ export function undoEffects(input: {
   };
 }
 
+// Hatırlatma saati gelince bildirim gitsin mi?
+// DAILY: günlük hedef dolana kadar (ör. 3 başvurunun 1'i yapıldıysa hâlâ gider).
+// WEEKLY ve ONCE: bugün bir adım atıldıysa ya da hedef dolduysa rahatsız etme.
+export function needsReminder(g: { cadence: Cadence; doneToday: boolean; periodDone: boolean }): boolean {
+  if (g.periodDone) return false;
+  return g.cadence === "DAILY" || !g.doneToday;
+}
+
 // Birden fazla not aynı güne düşerse alt alta eklenir.
 export function mergeNote(existing: string | null | undefined, incoming: string | undefined) {
   if (!incoming) return existing ?? null;

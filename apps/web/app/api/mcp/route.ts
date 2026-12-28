@@ -1,6 +1,7 @@
 // Remote MCP sunucusu: Claude (web/mobil/Duet) ve Python ajanı buraya bağlanır.
 // Bütün iş mantığı lib/goals'ta; burası sadece araç tanımı + metin formatı.
 import { createMcpHandler, withMcpAuth } from "mcp-handler";
+import { ReminderTime } from "@pixelsquire/shared";
 import { z } from "zod";
 import { authenticateToken } from "@/lib/auth";
 import { MCP_SCOPE } from "@/lib/oauth-metadata";
@@ -36,6 +37,9 @@ const target = z
   .min(1)
   .max(100)
   .describe("Dönemdeki toplam birim: DAILY'de günde, WEEKLY'de haftada, ONCE'da toplam. Varsayılan 1.");
+const reminderTime = ReminderTime.describe(
+  "Hatırlatma saati, kullanıcının yerel saatiyle, sadece :00 ya da :30 (ör. 21:30). O saatte görev yapılmadıysa bildirim gider.",
+);
 
 const handler = createMcpHandler(
   (server) => {
@@ -73,6 +77,7 @@ const handler = createMcpHandler(
               title: z.string().min(1).max(120).describe("Kısa ve net görev başlığı"),
               cadence,
               target: target.optional(),
+              reminderTime: reminderTime.optional(),
             }),
           )
           .min(1)
@@ -83,7 +88,7 @@ const handler = createMcpHandler(
         const created = await prisma.$transaction(
           goals.map((g) =>
             prisma.goal.create({
-              data: { title: g.title, cadence: g.cadence, target: g.target ?? 1, userId },
+              data: { title: g.title, cadence: g.cadence, target: g.target ?? 1, reminderTime: g.reminderTime, userId },
             }),
           ),
         );
@@ -93,16 +98,26 @@ const handler = createMcpHandler(
 
     server.tool(
       "update_goal",
-      "Bir görevin sıklığını ve/veya hedefini değiştirir (ör. antrenmanı 'haftada 4' yapmak için cadence WEEKLY, target 4).",
-      { id: goalId, cadence: cadence.optional(), target: target.optional() },
-      async ({ id, cadence, target }, extra) => {
+      "Bir görevin sıklığını, hedefini ve/veya hatırlatma saatini değiştirir (ör. antrenmanı 'haftada 4' yapmak için cadence WEEKLY, target 4). Hatırlatmayı kaldırmak için reminderTime null.",
+      {
+        id: goalId,
+        cadence: cadence.optional(),
+        target: target.optional(),
+        reminderTime: reminderTime.nullable().optional(),
+      },
+      async ({ id, cadence, target, reminderTime }, extra) => {
         const { userId } = who(extra);
-        if (!cadence && !target) return text("Değiştirilecek bir şey verilmedi (cadence ya da target).");
+        if (!cadence && !target && reminderTime === undefined)
+          return text("Değiştirilecek bir şey verilmedi (cadence, target ya da reminderTime).");
         const goal = await findOwnGoal(userId, id);
         if (!goal) return text("Görev bulunamadı.");
         const updated = await prisma.goal.update({
           where: { id },
-          data: { ...(cadence ? { cadence } : {}), ...(target ? { target } : {}) },
+          data: {
+            ...(cadence ? { cadence } : {}),
+            ...(target ? { target } : {}),
+            ...(reminderTime !== undefined ? { reminderTime } : {}),
+          },
         });
         return text(`Güncellendi: ${describeGoal(updated)}`);
       },

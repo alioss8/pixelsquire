@@ -12,6 +12,7 @@ export function describeGoal(g: {
   doneToday?: boolean;
   periodTotal?: number;
   periodDone?: boolean;
+  reminderTime?: string | null;
 }) {
   const done = (g.periodDone ?? g.doneToday) ? "✅" : "⬜";
   const target =
@@ -19,7 +20,8 @@ export function describeGoal(g: {
       ? `, ${g.periodTotal ?? 0}/${g.target}${g.cadence === "WEEKLY" ? " bu hafta" : g.cadence === "DAILY" ? " bugün" : ""}`
       : "";
   const streak = g.streak ? `, seri: ${g.streak}` : "";
-  return `${done} ${g.title} (${CADENCE_TR[g.cadence]}${target}${streak}) [id: ${g.id}]`;
+  const reminder = g.reminderTime ? `, hatırlatma: ${g.reminderTime}` : "";
+  return `${done} ${g.title} (${CADENCE_TR[g.cadence]}${target}${streak}${reminder}) [id: ${g.id}]`;
 }
 
 // WEEKLY'de target haftalık toplamdır; DAILY'de günlük.

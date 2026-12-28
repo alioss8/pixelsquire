@@ -26,13 +26,14 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const { title, cadence, target } = parsed.data;
+  const { title, cadence, target, reminderTime } = parsed.data;
 
   const goal = await prisma.goal.create({
     data: {
       title: title,
       cadence: cadence,
       ...(target ? { target } : {}),
+      ...(reminderTime ? { reminderTime } : {}),
       userId: auth.userId,
     },
   });
