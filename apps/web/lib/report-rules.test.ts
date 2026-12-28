@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countOutcomes, dayMarks, isReviewStale, lastFinishedSunday, outcomeOf, scoreText, sortForReport, summaryText } from "./report-rules";
+import { countOutcomes, dayMarks, lastFinishedSunday, outcomeOf, scoreText, sortForReport, summaryText } from "./report-rules";
 
 const TZ = "Europe/Istanbul";
 const iso = (d: Date) => d.toISOString().slice(0, 10);
@@ -62,18 +62,5 @@ describe("scoreText", () => {
     expect(scoreText({ ...base, cadence: "DAILY", target: 3 })).toBe("9/21");
     expect(scoreText({ ...base, cadence: "WEEKLY", target: 4 })).toBe("haftada 2/4");
     expect(scoreText({ ...base, cadence: "ONCE", doneAmount: 0 })).toBe("bekliyor");
-  });
-});
-
-describe("isReviewStale", () => {
-  const sunday = new Date("2026-12-27T00:00:00Z");
-  it("hafta ortasında yazılmış yorumu bayat sayar", () => {
-    expect(isReviewStale(new Date("2026-12-24T15:00:00Z"), sunday, TZ)).toBe(true);
-    expect(isReviewStale(new Date("2026-12-27T17:59:00Z"), sunday, TZ)).toBe(true);
-  });
-
-  it("pazar 21:00'den sonrakini kullanır", () => {
-    expect(isReviewStale(new Date("2026-12-27T18:00:00Z"), sunday, TZ)).toBe(false);
-    expect(isReviewStale(new Date("2026-12-28T17:50:00Z"), sunday, TZ)).toBe(false);
   });
 });

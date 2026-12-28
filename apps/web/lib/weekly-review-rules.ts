@@ -1,4 +1,5 @@
 // Haftalık değerlendirme kuralları (saf, testli). Veritabanı ve ağ yok.
+import { createHash } from "node:crypto";
 import { WEEKLY_REVIEW_PROMPT } from "./coach-prompt";
 import { periodStart } from "./goals-rules";
 
@@ -40,4 +41,9 @@ export function cleanReviewText(raw: string | undefined | null): string | null {
 // Check-in notları kişisel olabilir: Gemini'ye sadece hedef adları ve sayılar gider.
 export function withoutNotes<G extends { notes: unknown[] }, H extends { goals: G[] }>(history: H): H {
   return { ...history, goals: history.goals.map((g) => ({ ...g, notes: [] })) };
+}
+
+// Prompt'un özeti: içinde hem rakamlar hem kurallar var, biri değişirse özet de değişir.
+export function hashInput(prompt: string): string {
+  return createHash("sha256").update(prompt).digest("hex");
 }

@@ -207,6 +207,7 @@ model WeeklyReview {
   userId    String
   weekStart DateTime @db.Date // haftanın pazartesisi (kullanıcının saat dilimine göre)
   text      String
+  inputHash String? // yorumun yazıldığı rakamların ve kuralların özeti; değişirse yorum yeniden yazılır
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 

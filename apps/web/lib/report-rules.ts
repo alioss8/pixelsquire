@@ -1,5 +1,5 @@
 // Haftalık raporun saf kuralları. Hesap burada, yorum Gemini'de.
-import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
+import { formatInTimeZone } from "date-fns-tz";
 import type { Cadence, GoalStatus } from "./goals-rules";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -81,10 +81,4 @@ export function lastFinishedSunday(timezone: string, now: Date = new Date()): Da
   const weekday = today.getUTCDay(); // pazar = 0
   if (weekday === 0 && Number(formatInTimeZone(now, timezone, "H")) >= REPORT_HOUR) return today;
   return new Date(today.getTime() - (weekday || 7) * DAY_MS);
-}
-
-// Yorum hafta kapanmadan yazıldıysa eksik günlere bakmıştır; gösterilmez, yeniden yazılır.
-export function isReviewStale(createdAt: Date, sunday: Date, timezone: string): boolean {
-  const closedAt = fromZonedTime(`${sunday.toISOString().slice(0, 10)}T${REPORT_HOUR}:00:00`, timezone);
-  return createdAt < closedAt;
 }

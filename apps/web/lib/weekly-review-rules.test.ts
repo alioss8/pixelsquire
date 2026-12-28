@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildWeeklyReviewPrompt, cleanReviewText, formatWeekStart, weekStartFor, withoutNotes } from "./weekly-review-rules";
+import { buildWeeklyReviewPrompt, cleanReviewText, formatWeekStart, hashInput, weekStartFor, withoutNotes } from "./weekly-review-rules";
 
 const d = (s: string) => new Date(s + "T00:00:00Z");
 
@@ -40,5 +40,13 @@ describe("withoutNotes", () => {
     expect(JSON.stringify(clean)).not.toContain("özel");
     expect(clean.goals[0].title).toBe("Kitap");
     expect(history.goals[0].notes).toHaveLength(1);
+  });
+});
+
+describe("hashInput", () => {
+  const week = (water: string) => hashInput(buildWeeklyReviewPrompt(`Su: ${water} gün`));
+  it("rakam aynıysa yorum tekrar yazılmaz, değiştiyse yazılır", () => {
+    expect(week("1/7")).toBe(week("1/7"));
+    expect(week("1/7")).not.toBe(week("2/7"));
   });
 });
