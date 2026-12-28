@@ -37,12 +37,11 @@ export function tapAction(g: Progress): "checkin" | "undo" | "none" {
 // Eklenme sırası bozulmadan ayırır. Challenge görevleri kendi sayfasında durur, bu listeye karışmaz.
 export function splitGoals<T extends Progress & Pick<GoalView, "challengeId">>(
   goals: T[],
-): { open: T[]; settled: T[]; challenge: T[] } {
+): { open: T[]; settled: T[] } {
   const own = goals.filter((g) => !g.challengeId);
   return {
     open: own.filter((g) => !isSettled(g)),
     settled: own.filter(isSettled),
-    challenge: goals.filter((g) => g.challengeId),
   };
 }
 

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { EMPTY_GOAL, GoalForm, type GoalDraft } from "@/components/layout/GoalForm";
 import { GoalRow } from "@/components/layout/GoalRow";
@@ -10,7 +9,7 @@ import { MascotStage } from "@/components/mascot/MascotStage";
 import { Scene } from "@/components/mascot/Scene";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { isSettled, splitGoals, type GoalView } from "@/lib/goal-list-rules";
+import { splitGoals, type GoalView } from "@/lib/goal-list-rules";
 import { ensureSession, fetchSummary, type SessionSummary } from "@/lib/session";
 
 const panel: React.CSSProperties = { background: "var(--surface-glass-strong)" };
@@ -89,8 +88,7 @@ export function Quests() {
     return ok;
   }
 
-  const { open, settled, challenge } = splitGoals(goals ?? []);
-  const challengeDone = challenge.filter(isSettled).length;
+  const { open, settled } = splitGoals(goals ?? []);
   const isEmpty = goals !== null && open.length + settled.length === 0;
 
   const row = (goal: GoalView) => (
@@ -172,18 +170,7 @@ export function Quests() {
           </Card>
         )}
 
-        {goals?.some((g) => g.reminderTime) && <ReminderHint />}
-
-        {challenge.length > 0 && (
-          <Link href="/challenge" style={{ textDecoration: "none" }}>
-            <Card variant="glass" style={{ ...panel, display: "flex", justifyContent: "space-between", gap: 12, padding: "12px 16px", fontSize: 14 }}>
-              <span>
-                <strong>Challenge</strong> · bugün {challengeDone}/{challenge.length}
-              </span>
-              <span style={{ color: "var(--gold-400)", fontWeight: 700 }}>Aç</span>
-            </Card>
-          </Link>
-        )}
+        {[...open, ...settled].some((g) => g.reminderTime) && <ReminderHint />}
 
         {failed && (
           <Card variant="glass" style={panel}>
