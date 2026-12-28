@@ -21,13 +21,26 @@ export function buildWeeklyReviewPrompt(historyText: string) {
 ## get_weekly_history çıktısı (aracı zaten çağırdım, bunu kullan)
 ${historyText}
 
-## Bu değerlendirme için ek kurallar
+## Bu değerlendirme için ek kurallar (yukarıdakilerle çelişirse BUNLAR geçerli)
 - Hafta BİTTİ. "Haftayı güçlü kapat" gibi cümleler kurma; öneriyi yeni haftanın ilk günü için yaz.
-- "iyi" ya da "tamam" etiketli görev yoksa iyi giden varmış gibi yazma: sakin bir dille zor bir hafta olduğunu söyle
+- "iyi" ya da "tamam" etiketli görev yoksa iyi giden varmış gibi yazma: zor bir hafta olduğunu tek kısa cümleyle söyle
   ve en çok yapılan TEK görevi sayısıyla an.
 - Aksayan görevlerin hepsini sayma, en fazla 3 tanesini seç.
 - Tarihlerin hangi güne denk geldiğini yazma (pazartesi, salı gibi); listede gün adı yok.
-- En fazla 90 kelime, kısa cümleler. Suçlama yok, abartılı övgü yok.
+
+## Üslup
+- Yakın bir arkadaşın mesaj atar gibi yaz: "sen" diye konuş, kısa ve düz cümleler kur, en fazla 60 kelime.
+- Yüzde yazma, sayıyı günlük dille söyle: "4 gün", "6 başvuru", "4 antrenmanın 1'i".
+- Rapor dili kullanma: "gerçekleşti", "bulunmuyor", "tamamlanan", "odaklanabildin", "eksiksiz", "birim", "görev" yazma.
+- Görev adını olduğu gibi kopyalama, saat ve parantezleri at: "Kariyer bloğu (09:30-13:00)" → "kariyer bloğu".
+- Öneri en fazla iki iş içersin. Suçlama yok, abartılı övgü yok, ünlem yok.
+
+Örnek (SADECE üslup için, içindeki işleri ve sayıları kullanma):
+"Zor bir haftaydı. En çok gitara vakit ayırmışsın: 5 gün, 7 parça.
+
+Koşu 2 günde kaldı, erken yatmayı da 7 günün 1'inde tutturmuşsun.
+
+Yarın akşam gitarla başla, 23:00'te de yatakta ol."
 
 Değerlendirmeyi şimdi yaz. Düz metin; başlık, madde işareti ve Markdown kullanma.`;
 }

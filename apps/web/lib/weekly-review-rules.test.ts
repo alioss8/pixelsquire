@@ -50,3 +50,11 @@ describe("hashInput", () => {
     expect(week("1/7")).not.toBe(week("2/7"));
   });
 });
+
+describe("yorum üslubu", () => {
+  it("üslup kuralları veriden sonra gelir ve genel kuralların üstündedir", () => {
+    const prompt = buildWeeklyReviewPrompt("Su: 1/7 gün");
+    expect(prompt.indexOf("## Üslup")).toBeGreaterThan(prompt.indexOf("Su: 1/7 gün"));
+    expect(prompt).toContain("çelişirse BUNLAR geçerli");
+  });
+});
