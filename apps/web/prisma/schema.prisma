@@ -77,6 +77,8 @@ model Goal {
   cue         String? // ne zaman yapılacak
   minimum     String? // kötü günün asgarisi
 
+  reminderTime String? // yerel saat "21:30"; null = hatırlatma yok
+
   @@index([userId, archivedAt])
   @@index([challengeId])
 }

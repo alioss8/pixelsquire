@@ -1,7 +1,7 @@
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   event.waitUntil(
-    clients.openWindow("/"), //  web app roots
+    clients.openWindow(event.notification.data?.url ?? "/"),
   );
 });
 
@@ -13,6 +13,9 @@ self.addEventListener("push", (event) => {
     payload = { title: "PixelSquire", body: event.data.text() };
   }
   event.waitUntil(
-    self.registration.showNotification(payload.title, { body: payload.body }),
+    self.registration.showNotification(payload.title, {
+      body: payload.body,
+      data: { url: payload.url },
+    }),
   );
 });

@@ -6,16 +6,24 @@ export const MessageCategory = z.enum(['MORNING', 'GOAL_NUDGE', 'STREAK', 'EVENI
 // target = bir dönemdeki toplam birim (DAILY: gün, WEEKLY: hafta, ONCE: toplam)
 export const GoalTarget = z.number().int().min(1).max(100)
 
+// Hatırlatma saati: yerel saat, sadece :00 ve :30 (zamanlayıcı yarım saatte bir çalışır)
+export const ReminderTime = z.string().regex(/^([01]\d|2[0-3]):(00|30)$/)
+
 export const CreateGoalInput = z.object({
   title: z.string().min(1).max(120),
   cadence: GoalCadence,
   target: GoalTarget.optional(),
+  reminderTime: ReminderTime.optional(),
 })
 
 export const UpdateGoalInput = z
-  .object({ cadence: GoalCadence.optional(), target: GoalTarget.optional() })
-  .refine((v) => v.cadence !== undefined || v.target !== undefined, {
-    message: 'cadence ya da target gerekli',
+  .object({
+    cadence: GoalCadence.optional(),
+    target: GoalTarget.optional(),
+    reminderTime: ReminderTime.nullable().optional(), // null = hatırlatmayı kaldır
+  })
+  .refine((v) => Object.values(v).some((x) => x !== undefined), {
+    message: 'cadence, target ya da reminderTime gerekli',
   })
 
 export const CheckinInput = z.object({

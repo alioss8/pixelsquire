@@ -3,6 +3,7 @@
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { REMINDER_TIMES } from "@/lib/reminder-rules";
 import { MascotStage } from "@/components/mascot/MascotStage";
 
 export type Quest = {
@@ -11,12 +12,27 @@ export type Quest = {
   cadence: string;
   streak: number;
   doneToday: boolean;
+  reminderTime: string | null; // "21:30" ya da null
 };
 
 const CADENCE_LABEL: Record<string, string> = {
   DAILY: "GÜNLÜK",
   WEEKLY: "HAFTALIK",
   ONCE: "TEK SEFERLİK",
+};
+
+const selectStyle: React.CSSProperties = {
+  fontFamily: "var(--font-body)",
+  fontWeight: 700,
+  fontSize: "var(--text-caption)",
+  letterSpacing: "var(--tracking-wide)",
+  textTransform: "uppercase",
+  padding: "4px 8px",
+  border: "var(--stroke-hairline) solid var(--border-strong)",
+  borderRadius: "var(--radius-none)",
+  background: "var(--surface-inset)",
+  color: "var(--accent-gold)",
+  cursor: "pointer",
 };
 
 export function QuestRow({
@@ -29,6 +45,7 @@ export function QuestRow({
   justChecked,
   xpGained,
   onCadenceChange,
+  onReminderChange,
 }: {
   quest: Quest;
   onToggle: (id: string) => void;
@@ -39,6 +56,7 @@ export function QuestRow({
   justChecked: boolean;
   xpGained?: number | null;
   onCadenceChange: (id: string, cadence: string) => void;
+  onReminderChange: (id: string, reminderTime: string | null) => void;
 }) {
   return (
     <Card variant="glass" style={{ background: "var(--surface-glass-strong)", display: "flex", flexDirection: "column", gap: 10 }}>
@@ -92,23 +110,26 @@ export function QuestRow({
               value={quest.cadence}
               onChange={(e) => onCadenceChange(quest.id, e.target.value)}
               aria-label="tekrar sıklığı"
-              style={{
-                fontFamily: "var(--font-body)",
-                fontWeight: 700,
-                fontSize: "var(--text-caption)",
-                letterSpacing: "var(--tracking-wide)",
-                textTransform: "uppercase",
-                padding: "4px 8px",
-                border: "var(--stroke-hairline) solid var(--border-strong)",
-                borderRadius: "var(--radius-none)",
-                background: "var(--surface-inset)",
-                color: "var(--accent-gold)",
-                cursor: "pointer",
-              }}
+              style={selectStyle}
             >
               {Object.entries(CADENCE_LABEL).map(([value, label]) => (
                 <option key={value} value={value} style={{ background: "var(--wood-900)" }}>
                   {label}
+                </option>
+              ))}
+            </select>
+            <select
+              value={quest.reminderTime ?? ""}
+              onChange={(e) => onReminderChange(quest.id, e.target.value || null)}
+              aria-label="hatırlatma saati"
+              style={selectStyle}
+            >
+              <option value="" style={{ background: "var(--wood-900)" }}>
+                Hatırlatma yok
+              </option>
+              {REMINDER_TIMES.map((time) => (
+                <option key={time} value={time} style={{ background: "var(--wood-900)" }}>
+                  🔔 {time}
                 </option>
               ))}
             </select>

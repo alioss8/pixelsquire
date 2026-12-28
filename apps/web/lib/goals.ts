@@ -8,6 +8,7 @@ import {
   daysLeftInWeek,
   evaluateGoal,
   mergeNote,
+  needsReminder,
   periodStart,
   undoEffects,
   type Cadence,
@@ -124,6 +125,26 @@ export async function listGoals(userId: string, today: Date) {
       };
     }),
   );
+}
+
+// Hatırlatma saati bu yarım saate denk gelen ve hâlâ yapılmamış görevler.
+export async function goalsToRemind(userId: string, slot: string, today: Date) {
+  const goals = await prisma.goal.findMany({
+    where: { userId, archivedAt: null, reminderTime: slot, ...startedBy(today) },
+    include: { checkins: { where: { date: today }, select: { id: true } } },
+    orderBy: { createdAt: "asc" },
+  });
+  const checked = await Promise.all(
+    goals.map(async (goal) => ({
+      title: goal.title,
+      due: needsReminder({
+        cadence: goal.cadence,
+        doneToday: goal.checkins.length > 0,
+        periodDone: (await periodTotal(goal, today)) >= goal.target,
+      }),
+    })),
+  );
+  return checked.filter((g) => g.due).map((g) => g.title);
 }
 
 export async function weeklyHistory(userId: string, timezone: string, today: Date) {
