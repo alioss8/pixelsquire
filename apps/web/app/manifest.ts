@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "PixelSquire",
     short_name: "PixelSquire",
-    description: "Pixel-art şövalye mascotlu motivasyon uygulaması",
+    description: "Hedeflerini yaz, her gün işaretle. Şövalyen takip etsin.",
     start_url: "/",
     display: "standalone",
     background_color: "#241811", // --wood-900, gerçek sayfa arka planıyla aynı

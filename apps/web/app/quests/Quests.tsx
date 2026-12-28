@@ -169,7 +169,7 @@ export function Quests() {
           >
             <MascotStage state="sad" frame={false} size={72} />
             <p style={{ margin: 0, fontSize: 15 }}>Hiç quest yok kral.</p>
-            <p style={{ margin: "6px 0 0", fontSize: 13 }}>Sohbet ekranından şövalyeye bir quest söyle, buraya düşsün.</p>
+            <p style={{ margin: "6px 0 0", fontSize: 13 }}>Ana sayfadan ilk hedefini ekle, buraya düşsün.</p>
             <div style={{ marginTop: 16 }}>
               <Link href="/">
                 <Button variant="primary" size="sm">
