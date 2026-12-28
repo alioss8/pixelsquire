@@ -3,6 +3,7 @@ import { GoogleGenAI } from "@google/genai";
 import { prisma } from "./db";
 import { weeklyHistory } from "./goals";
 import { describeHistory } from "./goals-format";
+import { isReviewStale } from "./report-rules";
 import {
   buildWeeklyReviewPrompt,
   cleanReviewText,
@@ -21,7 +22,7 @@ export async function getWeeklyReview(userId: string, timezone: string, sunday: 
   const where = { userId_weekStart: { userId, weekStart } };
 
   const cached = await prisma.weeklyReview.findUnique({ where });
-  if (cached) return { status: "ok", weekStart, text: cached.text };
+  if (cached && !isReviewStale(cached.createdAt, sunday, timezone)) return { status: "ok", weekStart, text: cached.text };
 
   const history = await weeklyHistory(userId, timezone, sunday, { finished: true });
   if (history.goals.every((g) => g.doneAmount === 0)) return { status: "empty" }; // yorumlanacak bir şey yok
@@ -39,7 +40,12 @@ export async function getWeeklyReview(userId: string, timezone: string, sunday: 
   }
   if (!text) return { status: "failed" };
 
-  // Aynı anda iki istek gelirse ikisi de üretmiş olabilir: ilk yazılan kalır, ikisi de onu döner
-  const saved = await prisma.weeklyReview.upsert({ where, create: { userId, weekStart, text }, update: {} });
+  // Aynı anda iki istek gelirse ikisi de üretmiş olabilir: ilk yazılan kalır, ikisi de onu döner.
+  // Bayat yorumun üstüne ise yenisi yazılır.
+  const saved = await prisma.weeklyReview.upsert({
+    where,
+    create: { userId, weekStart, text },
+    update: cached ? { text, createdAt: new Date() } : {},
+  });
   return { status: "ok", weekStart, text: saved.text };
 }
