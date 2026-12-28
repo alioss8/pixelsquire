@@ -112,7 +112,7 @@ export function Quests() {
           maxWidth: 560,
           width: "100%",
           margin: "0 auto",
-          padding: "32px 32px 96px",
+          padding: "32px 20px 96px",
           boxSizing: "border-box",
           display: "flex",
           flexDirection: "column",
@@ -120,7 +120,7 @@ export function Quests() {
         }}
       >
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          <h1 style={{ fontFamily: "var(--font-display)", color: "var(--gold-500)", fontSize: 22, margin: 0 }}>
+          <h1 style={{ fontFamily: "var(--font-display)", color: "var(--gold-400)", fontSize: 22, margin: 0, textShadow: "0 2px 6px rgba(0,0,0,0.8)" }}>
             Questlerin
           </h1>
         </div>
@@ -153,7 +153,7 @@ export function Quests() {
         )}
 
         {quests === null ? (
-          <p style={{ color: "var(--tan-400)", fontSize: 14 }}>Yükleniyor...</p>
+          <p style={{ color: "var(--parchment-100)", fontSize: 14, textShadow: "0 1px 4px rgba(0,0,0,0.9)" }}>Yükleniyor...</p>
         ) : quests.length === 0 ? (
           <Card
             variant="glass"

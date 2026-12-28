@@ -41,7 +41,7 @@ export function QuestRow({
   onCadenceChange: (id: string, cadence: string) => void;
 }) {
   return (
-    <Card variant="glass" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+    <Card variant="glass" style={{ background: "var(--surface-glass-strong)", display: "flex", flexDirection: "column", gap: 10 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
         <div style={{ position: "relative", flexShrink: 0 }}>
           <button
@@ -50,7 +50,7 @@ export function QuestRow({
             style={{
               width: 40,
               height: 40,
-              border: "2px solid var(--border-strong)",
+              border: "2px solid var(--accent-gold)",
               borderRadius: "var(--radius-sm)",
               background: quest.doneToday ? "var(--accent-gold)" : "transparent",
               color: "var(--text-on-gold)",
@@ -85,9 +85,9 @@ export function QuestRow({
           ) : null}
         </div>
         {justChecked && <MascotStage state="happy" frame={false} size={84} />}
-        <div style={{ flex: 1 }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 15, color: "var(--text-primary)", fontWeight: 700 }}>{quest.title}</div>
-          <div style={{ display: "flex", gap: 8, marginTop: 6, alignItems: "center" }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 6, alignItems: "center" }}>
             <select
               value={quest.cadence}
               onChange={(e) => onCadenceChange(quest.id, e.target.value)}
@@ -112,7 +112,7 @@ export function QuestRow({
                 </option>
               ))}
             </select>
-            {quest.streak > 0 && <Badge tone="sage">⚔️ {quest.streak} gün</Badge>}
+            {quest.streak > 0 && <span style={{ whiteSpace: "nowrap" }}><Badge tone="sage">⚔️ {quest.streak} gün</Badge></span>}
           </div>
         </div>
         <button
@@ -120,7 +120,7 @@ export function QuestRow({
           style={{
             background: "none",
             border: "none",
-            color: "var(--tan-500)",
+            color: "var(--parchment-100)",
             cursor: "pointer",
             fontSize: 13,
             padding: "10px 12px",

@@ -47,7 +47,7 @@
   --focus-ring: var(--gold-500);
 
   /* typography */
-  --font-display: "Cinzel", Georgia, serif;
+  --font-display: "Jersey 10", "Nunito", sans-serif;
   --font-body: "Nunito", system-ui, "Segoe UI", sans-serif;
   --font-pixel: "Press Start 2P", var(--font-mono);
   --font-mono: ui-monospace, "SF Mono", Consolas, monospace;
