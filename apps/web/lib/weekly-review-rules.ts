@@ -20,6 +20,14 @@ export function buildWeeklyReviewPrompt(historyText: string) {
 ## get_weekly_history çıktısı (aracı zaten çağırdım, bunu kullan)
 ${historyText}
 
+## Bu değerlendirme için ek kurallar
+- Hafta BİTTİ. "Haftayı güçlü kapat" gibi cümleler kurma; öneriyi yeni haftanın ilk günü için yaz.
+- "iyi" ya da "tamam" etiketli görev yoksa iyi giden varmış gibi yazma: sakin bir dille zor bir hafta olduğunu söyle
+  ve en çok yapılan TEK görevi sayısıyla an.
+- Aksayan görevlerin hepsini sayma, en fazla 3 tanesini seç.
+- Tarihlerin hangi güne denk geldiğini yazma (pazartesi, salı gibi); listede gün adı yok.
+- En fazla 90 kelime, kısa cümleler. Suçlama yok, abartılı övgü yok.
+
 Değerlendirmeyi şimdi yaz. Düz metin; başlık, madde işareti ve Markdown kullanma.`;
 }
 
