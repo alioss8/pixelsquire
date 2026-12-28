@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildWeeklyReviewPrompt, cleanReviewText, formatWeekStart, weekStartFor } from "./weekly-review-rules";
+import { buildWeeklyReviewPrompt, cleanReviewText, formatWeekStart, weekStartFor, withoutNotes } from "./weekly-review-rules";
 
 const d = (s: string) => new Date(s + "T00:00:00Z");
 
@@ -30,5 +30,15 @@ describe("cleanReviewText", () => {
   it("boş cevabı null yapar", () => {
     expect(cleanReviewText("  ")).toBeNull();
     expect(cleanReviewText(undefined)).toBeNull();
+  });
+});
+
+describe("withoutNotes", () => {
+  it("notları siler, gerisine dokunmaz", () => {
+    const history = { from: "a", to: "b", goals: [{ title: "Kitap", notes: [{ date: "x", note: "özel" }] }] };
+    const clean = withoutNotes(history);
+    expect(JSON.stringify(clean)).not.toContain("özel");
+    expect(clean.goals[0].title).toBe("Kitap");
+    expect(history.goals[0].notes).toHaveLength(1);
   });
 });

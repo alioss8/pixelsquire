@@ -28,3 +28,8 @@ export function cleanReviewText(raw: string | undefined | null): string | null {
   const text = (raw ?? "").replace(/```[a-z]*\n?/gi, "").trim();
   return text ? text : null;
 }
+
+// Check-in notları kişisel olabilir: Gemini'ye sadece hedef adları ve sayılar gider.
+export function withoutNotes<G extends { notes: unknown[] }, H extends { goals: G[] }>(history: H): H {
+  return { ...history, goals: history.goals.map((g) => ({ ...g, notes: [] })) };
+}
