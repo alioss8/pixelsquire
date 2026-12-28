@@ -44,7 +44,7 @@ export function Nav({
   ) : (
     <a
       href="/api/v1/auth/google"
-      title="İlerlemeni kaydet — cihaz değiştirince veya tarayıcı verilerini silince quest'lerini kaybetmezsin"
+      title="İlerlemeni kaydet — cihaz değiştirince veya tarayıcı verilerini silince hedeflerini kaybetmezsin"
       style={{
         fontFamily: "var(--font-body)",
         fontWeight: 700,
@@ -92,7 +92,7 @@ export function Nav({
               Sohbet
             </Link>
             <Link href="/quests" style={linkStyle("/quests")}>
-              Questler
+              Hedefler
             </Link>
             <Link href="/challenge" style={linkStyle("/challenge")}>
               Challenge
@@ -161,7 +161,7 @@ export function Nav({
             Sohbet
           </Link>
           <Link href="/quests" style={linkStyle("/quests")} onClick={() => setMenuOpen(false)}>
-            Questler
+            Hedefler
           </Link>
           <Link href="/challenge" style={linkStyle("/challenge")} onClick={() => setMenuOpen(false)}>
             Challenge
