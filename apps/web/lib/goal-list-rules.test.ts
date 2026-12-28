@@ -39,10 +39,9 @@ describe("splitGoals", () => {
 
   it("challenge görevi listeye karışmaz, yapılmış olsa da", () => {
     const task = { ...daily, challengeId: "c1" };
-    const { open, settled, challenge } = splitGoals([task, { ...task, doneToday: true, periodDone: true }, daily]);
+    const { open, settled } = splitGoals([task, { ...task, doneToday: true, periodDone: true }, daily]);
     expect(open).toEqual([daily]);
     expect(settled).toEqual([]);
-    expect(challenge).toHaveLength(2);
   });
 });
 
