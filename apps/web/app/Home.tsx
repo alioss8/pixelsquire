@@ -1,25 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { Input } from "@/components/ui/Input";
 import { MascotStage } from "@/components/mascot/MascotStage";
 import { Scene } from "@/components/mascot/Scene";
 import { Nav } from "@/components/layout/Nav";
 import { IntentTile, mascotStateFor } from "@/components/intent/IntentTile";
 import type { CreateGoalData, IntentResult } from "@/components/intent/types";
+import { Welcome } from "@/components/layout/Welcome";
+import { homeView, SUGGESTIONS, type Suggestion } from "@/lib/home-rules";
 import { ensureSession, type SessionSummary } from "@/lib/session";
-
-const SUGGESTIONS = [
-  { label: "Quest ekle", text: "yeni quest ekle: su iç", primary: true },
-  { label: "Streak durumu", text: "kaç günlük streak'im var?" },
-  { label: "Check-in yap", text: "su iç quest'ini tamamladım" },
-  { label: "Günü özetle", text: "bugün ne yaptım" },
-  { label: "Haftalık özet", text: "bu hafta nasıl geçti" },
-  { label: "Aktivite haritası", text: "aktivite haritamı göster" },
-  { label: "Haftaları karşılaştır", text: "bu hafta geçen haftaya göre nasıl" },
-  { label: "Quest öner", text: "bana bir quest öner" },
-  { label: "Şövalyeyle konuş", text: "naber" },
-];
 
 function TypingIndicator() {
   return (
@@ -45,7 +36,10 @@ function TypingIndicator() {
 }
 
 export function Home() {
+  const router = useRouter();
+  const inputRef = useRef<HTMLDivElement>(null);
   const [session, setSession] = useState<SessionSummary | null>(null);
+  const [sessionFailed, setSessionFailed] = useState(false);
   const [text, setText] = useState("");
   const [result, setResult] = useState<IntentResult | null>(null);
   const [loading, setLoading] = useState(false);
@@ -54,8 +48,17 @@ export function Home() {
   useEffect(() => {
     ensureSession()
       .then(setSession)
-      .catch(() => {});
+      .catch(() => setSessionFailed(true));
   }, []);
+
+  const view = homeView(session, sessionFailed);
+
+  function pick(s: Suggestion) {
+    if (s.kind === "link") return router.push(s.href);
+    setText(s.text);
+    if (s.kind === "run") runCommand(s.text);
+    else inputRef.current?.querySelector("input")?.focus();
+  }
 
   async function runCommand(query: string) {
     if (!query.trim()) return;
@@ -111,11 +114,11 @@ export function Home() {
           maxWidth: 640,
           width: "100%",
           margin: "0 auto",
-          padding: "64px 32px 96px",
+          padding: "48px 20px 96px",
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
-          gap: 36,
+          gap: 28,
           boxSizing: "border-box",
         }}
       >
@@ -134,75 +137,79 @@ export function Home() {
           <div
             style={{
               color: "var(--parchment-100)",
-              fontSize: 16,
-              maxWidth: 420,
-              lineHeight: 1.5,
-              textShadow: "0 1px 6px rgba(0,0,0,0.65)",
+              fontSize: 20,
+              fontWeight: 700,
+              maxWidth: 440,
+              textWrap: "balance",
+              lineHeight: 1.4,
+              textShadow: "0 1px 3px rgba(0,0,0,0.9), 0 2px 12px rgba(0,0,0,0.7)",
             }}
           >
-            Pixel-art şövalye mascotlu motivasyon uygulaması
+            Hedeflerini yaz, her gün işaretle. Şövalyen takip etsin.
           </div>
         </div>
 
-        <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 16 }}>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 14,
-              background: "var(--surface-glass)",
-              backdropFilter: "blur(var(--blur-glass))",
-              border: "1px solid var(--surface-glass-border)",
-              borderRadius: "var(--radius-lg)",
-              padding: "8px 12px 8px 8px",
-            }}
-          >
-            <MascotStage state={mascotStateFor(loading, result)} frame={false} size={84} />
-            <Input
-              placeholder="Şövalyeye bir şey söyle..."
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              style={{ background: "transparent", border: "none", borderRadius: "var(--radius-lg)", fontSize: 15, padding: "12px 4px" }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") runCommand(text);
+        {view === "welcome" && <Welcome />}
+
+        {view === "chat" && (
+          <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 16 }}>
+            <div
+              ref={inputRef}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 14,
+                background: "var(--surface-glass)",
+                backdropFilter: "blur(var(--blur-glass))",
+                border: "1px solid var(--surface-glass-border)",
+                borderRadius: "var(--radius-lg)",
+                padding: "8px 12px 8px 8px",
               }}
-            />
-          </div>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "center", maxWidth: 560 }}>
-            {SUGGESTIONS.map((s) => (
-              <button
-                key={s.label}
-                onClick={() => {
-                  setText(s.text);
-                  runCommand(s.text);
+            >
+              <MascotStage state={mascotStateFor(loading, result)} frame={false} size={84} />
+              <Input
+                placeholder="Şövalyeye bir şey söyle..."
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                style={{ background: "transparent", border: "none", borderRadius: "var(--radius-lg)", fontSize: 15, padding: "12px 4px" }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") runCommand(text);
                 }}
-                style={{
-                  fontFamily: "var(--font-body)",
-                  fontWeight: 700,
-                  fontSize: 12,
-                  whiteSpace: "nowrap",
-                  padding: "8px 14px",
-                  backdropFilter: "blur(var(--blur-glass))",
-                  borderRadius: "var(--radius-lg)",
-                  cursor: "pointer",
-                  ...(s.primary
-                    ? {
-                        background: "var(--accent-gold)",
-                        color: "var(--text-on-gold)",
-                        border: "1px solid var(--accent-gold)",
-                      }
-                    : {
-                        background: "var(--surface-glass)",
-                        color: "var(--text-secondary)",
-                        border: "1px solid var(--surface-glass-border)",
-                      }),
-                }}
-              >
-                {s.label}
-              </button>
-            ))}
+              />
+            </div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "center", maxWidth: 560 }}>
+              {SUGGESTIONS.map((s) => (
+                <button
+                  key={s.label}
+                  onClick={() => pick(s)}
+                  style={{
+                    fontFamily: "var(--font-body)",
+                    fontWeight: 700,
+                    fontSize: 12,
+                    whiteSpace: "nowrap",
+                    padding: "8px 14px",
+                    backdropFilter: "blur(var(--blur-glass))",
+                    borderRadius: "var(--radius-lg)",
+                    cursor: "pointer",
+                    ...(s.kind === "prefill"
+                      ? {
+                          background: "var(--accent-gold)",
+                          color: "var(--text-on-gold)",
+                          border: "1px solid var(--accent-gold)",
+                        }
+                      : {
+                          background: "var(--surface-glass)",
+                          color: "var(--text-secondary)",
+                          border: "1px solid var(--surface-glass-border)",
+                        }),
+                  }}
+                >
+                  {s.label}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
 
         {error && !loading && (
           <div

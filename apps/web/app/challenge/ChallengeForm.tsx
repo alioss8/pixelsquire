@@ -8,11 +8,6 @@ import { successTarget } from "@/lib/challenge-rules";
 
 type TaskDraft = { title: string; cue: string; minimum: string };
 
-const STARTER: TaskDraft[] = [
-  { title: "15 dk İngilizce", cue: "İşe başlamadan önce", minimum: "5 dk sesli konuşma" },
-  { title: "30 dk yürüyüş ya da antrenman", cue: "Akşamüstü", minimum: "10 dk yürüyüş" },
-  { title: "10 sayfa kitap ya da Vagabond", cue: "Yatmadan önce", minimum: "2 sayfa" },
-];
 const EMPTY: TaskDraft = { title: "", cue: "", minimum: "" };
 const DAY_OPTIONS = [7, 14, 21, 30];
 const MAX_TASKS = 5;
@@ -51,10 +46,10 @@ function Choice({ active, onClick, children }: { active: boolean; onClick: () =>
 }
 
 export function ChallengeForm({ onCreated }: { onCreated: () => Promise<void> }) {
-  const [title, setTitle] = useState("14 gün disiplin");
+  const [title, setTitle] = useState("");
   const [days, setDays] = useState(14);
   const [startOffset, setStartOffset] = useState(1);
-  const [tasks, setTasks] = useState<TaskDraft[]>(STARTER);
+  const [tasks, setTasks] = useState<TaskDraft[]>([EMPTY]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -88,7 +83,7 @@ export function ChallengeForm({ onCreated }: { onCreated: () => Promise<void> })
       <Card variant="glass" style={{ background: "var(--surface-glass-strong)", display: "flex", flexDirection: "column", gap: 14 }}>
         <label style={labelStyle}>
           Adı
-          <Input value={title} maxLength={60} required onChange={(e) => setTitle(e.target.value)} style={{ marginTop: 6 }} />
+          <Input placeholder="ör. 14 gün disiplin" value={title} maxLength={60} required onChange={(e) => setTitle(e.target.value)} style={{ marginTop: 6 }} />
         </label>
         <div>
           <div style={labelStyle}>Kaç gün?</div>
@@ -127,7 +122,7 @@ export function ChallengeForm({ onCreated }: { onCreated: () => Promise<void> })
               </button>
             )}
           </div>
-          <Input aria-label="Görev" placeholder="Ne yapacaksın?" value={t.title} maxLength={120} onChange={(e) => edit(i, { title: e.target.value })} />
+          <Input aria-label="Görev" placeholder="Ne yapacaksın? (ör. 15 dk İngilizce)" value={t.title} maxLength={120} onChange={(e) => edit(i, { title: e.target.value })} />
           <Input aria-label="Ne zaman" placeholder="Ne zaman? (ör. kahvaltıdan sonra)" value={t.cue} maxLength={60} onChange={(e) => edit(i, { cue: e.target.value })} />
           <Input aria-label="Kötü günün asgarisi" placeholder="Kötü günün asgarisi (ör. 5 dk)" value={t.minimum} maxLength={80} onChange={(e) => edit(i, { minimum: e.target.value })} />
         </Card>

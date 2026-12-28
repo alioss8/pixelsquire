@@ -5,7 +5,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "PixelSquire",
-  description: "Pixel-art şövalye mascotlu motivasyon uygulaması",
+  description: "Hedeflerini yaz, her gün işaretle. Şövalyen takip etsin.",
   appleWebApp: {
     capable: true,
     title: "PixelSquire",
