@@ -3,8 +3,9 @@ import { prisma } from "@/lib/db";
 import { formatInTimeZone } from "date-fns-tz";
 import { getWebPush } from "@/lib/push";
 import { pickMessageByCategory } from "@/lib/messages";
-import { goalsToRemind } from "@/lib/goals";
+import { goalsToRemind, weeklyHistory } from "@/lib/goals";
 import { todayFor } from "@/lib/goals-rules";
+import { countOutcomes, summaryText } from "@/lib/report-rules";
 import { localSlot, reminderMessage } from "@/lib/reminder-rules";
 import { calcStreak } from "@/lib/streak";
 
@@ -48,7 +49,18 @@ async function sendPush(sub: Sub, title: string, body: string, url = "/") {
   }
 }
 
+// Pazar akşamı günlük özet yerine haftanın rakamları gider. Yorumu Gemini, rapor açılınca yazar.
+async function sendWeeklySummary(sub: Sub, today: Date): Promise<boolean> {
+  const { goals } = await weeklyHistory(sub.device.userId, sub.device.timezone, today, { finished: true });
+  if (goals.every((g) => g.doneAmount === 0)) return false;
+  await sendPush(sub, "⚔️ Haftalık raporun hazır", summaryText(countOutcomes(goals)), "/rapor");
+  return true;
+}
+
 async function sendSummary(sub: Sub, now: Date) {
+  const today = todayFor(sub.device.timezone, now);
+  if (today.getUTCDay() === 0 && (await sendWeeklySummary(sub, today))) return;
+
   const localDateStr = formatInTimeZone(now, sub.device.timezone, "yyyy-MM-dd");
   const todayStart = new Date(localDateStr + "T00:00:00Z");
   const completedToday = await prisma.checkin.count({

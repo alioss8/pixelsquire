@@ -97,6 +97,9 @@ export function Nav({
             <Link href="/challenge" style={linkStyle("/challenge")}>
               Challenge
             </Link>
+            <Link href="/rapor" style={linkStyle("/rapor")}>
+              Rapor
+            </Link>
           </div>
         </div>
 
@@ -165,6 +168,9 @@ export function Nav({
           </Link>
           <Link href="/challenge" style={linkStyle("/challenge")} onClick={() => setMenuOpen(false)}>
             Challenge
+          </Link>
+          <Link href="/rapor" style={linkStyle("/rapor")} onClick={() => setMenuOpen(false)}>
+            Rapor
           </Link>
           {!user && (
             <p style={{ margin: 0, fontSize: 12, color: "var(--tan-500)", maxWidth: 260 }}>

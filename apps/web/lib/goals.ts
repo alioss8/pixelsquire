@@ -147,13 +147,18 @@ export async function goalsToRemind(userId: string, slot: string, today: Date) {
   return checked.filter((g) => g.due).map((g) => g.title);
 }
 
-export async function weeklyHistory(userId: string, timezone: string, today: Date) {
+// finished: hafta kapandı mı? Kapandıysa kalan gün 0'dır, yetişmemiş haftalık hedef "yetişir" sayılmaz.
+export async function weeklyHistory(userId: string, timezone: string, today: Date, { finished = false } = {}) {
   // Bugün ve 6 gün öncesi → toplam 7 gün
   const from = new Date(today);
   from.setUTCDate(from.getUTCDate() - 6);
 
-  const goals = await prisma.goal.findMany({
-    where: { userId, archivedAt: null, ...startedBy(today) },
+  const all = await prisma.goal.findMany({
+    where: {
+      userId,
+      // Tek seferlik hedef bitince arşivlenir; bu hafta bitenler de geçmişte görünsün
+      AND: [startedBy(today), { OR: [{ archivedAt: null }, { cadence: "ONCE", archivedAt: { gte: from } }] }],
+    },
     include: {
       checkins: { where: { date: { gte: from, lte: today } } },
       challenge: { select: { startDate: true } },
@@ -172,11 +177,15 @@ export async function weeklyHistory(userId: string, timezone: string, today: Dat
 
   // Bu takvim haftasının pazartesisi her zaman son 7 günün içinde kalır
   const monday = periodStart("WEEKLY", today)!;
-  const daysLeft = daysLeftInWeek(today);
+  const daysLeft = finished ? 0 : daysLeftInWeek(today);
+
+  // Geçmiş bir haftaya bakarken sonradan eklenmiş hedefler sayılmaz
+  const to = today.toISOString().slice(0, 10);
+  const goals = all.filter((g) => formatInTimeZone(g.createdAt, timezone, "yyyy-MM-dd") <= to);
 
   return {
     from: from.toISOString().slice(0, 10),
-    to: today.toISOString().slice(0, 10),
+    to,
     goals: goals.map((g) => {
       const base = {
         cadence: g.cadence,
@@ -192,6 +201,7 @@ export async function weeklyHistory(userId: string, timezone: string, today: Dat
         title: g.title,
         createdDate: formatInTimeZone(g.createdAt, timezone, "yyyy-MM-dd"),
         doneDates: g.checkins.map((c) => c.date.toISOString().slice(0, 10)),
+        dayAmounts: Object.fromEntries(g.checkins.map((c) => [c.date.toISOString().slice(0, 10), c.amount])) as Record<string, number>,
         ...base,
         ...evaluateGoal(base), // ratio + status: LLM hesap yapmasın, sadece yorumlasın
         notes: g.checkins
