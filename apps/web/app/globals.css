@@ -126,7 +126,7 @@ body {
 .ps-nav-hamburger {
   display: none;
 }
-@media (max-width: 767px) {
+@media (max-width: 959px) {
   .ps-nav-desktop {
     display: none;
   }

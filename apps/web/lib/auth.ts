@@ -68,6 +68,13 @@ export async function authenticate(request: NextRequest) {
   return authenticateToken(token);
 }
 
+// Sadece tarayıcı oturumu (çerez). Authorization başlığıyla gelenleri (MCP anahtarı, OAuth, uzantı, koç ajanı)
+// reddeder: günlük gibi yalnızca kullanıcının kendisinin görmesi gereken veriler için.
+export async function authenticateBrowser(request: NextRequest) {
+  if (request.headers.has("authorization")) return null;
+  return authenticateToken(request.cookies.get("token")?.value ?? null);
+}
+
 export type AuthContext = {
   userId: string;
   timezone: string;

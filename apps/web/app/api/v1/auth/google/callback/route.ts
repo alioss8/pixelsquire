@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { moveDiary } from "@/lib/diary";
 import { authenticateToken } from "@/lib/auth";
 import { isSafeReturnTo } from "@/lib/oauth";
 import { createRemoteJWKSet, jwtVerify } from "jose";
@@ -104,19 +105,20 @@ export async function GET(request: NextRequest) {
 
     // Bu cihaz zaten başka bir anonim hesaba bağlıydı, Google hesabı ise ayrı bir
     // hesapta duruyor. Kullanıcıya seçim sordurmadan Google hesabında birleştir:
-    // anonim hesabın cihazları/questleri Google hesabına taşınır, anonim hesap silinir.
+    // anonim hesabın cihazları, hedefleri ve günlüğü Google hesabına taşınır, anonim hesap silinir.
     if (anonUser) {
-      await prisma.$transaction([
-        prisma.device.updateMany({
+      await prisma.$transaction(async (tx) => {
+        await tx.device.updateMany({
           where: { userId: anonUser.id },
           data: { userId: googleUser.id },
-        }),
-        prisma.goal.updateMany({
+        });
+        await tx.goal.updateMany({
           where: { userId: anonUser.id },
           data: { userId: googleUser.id },
-        }),
-        prisma.user.delete({ where: { id: anonUser.id } }),
-      ]);
+        });
+        await moveDiary(tx, anonUser.id, googleUser.id);
+        await tx.user.delete({ where: { id: anonUser.id } });
+      });
     }
 
     return successResponse();

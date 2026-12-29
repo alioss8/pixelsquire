@@ -60,3 +60,13 @@ export const CreateChallengeInput = z.object({
 })
 
 export type CreateChallengeInput = z.infer<typeof CreateChallengeInput>
+
+// Günlük: günde bir yazı
+export const DiaryDate = z.string().date()
+
+export const SaveDiaryInput = z.object({
+  date: DiaryDate,
+  text: z.string().trim().min(1).max(10_000),
+})
+
+export type SaveDiaryInput = z.infer<typeof SaveDiaryInput>

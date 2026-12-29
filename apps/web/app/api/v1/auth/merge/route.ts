@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
+import { moveDiary } from '@/lib/diary'
 
 export async function POST(req: NextRequest) {
   try {
@@ -20,19 +21,20 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'unauthorized' }, { status: 403 })
     }
 
-    await prisma.$transaction([
-      prisma.device.updateMany({
+    await prisma.$transaction(async (tx) => {
+      await tx.device.updateMany({
         where: { userId: deleteUserId },
         data: { userId: keepUserId },
-      }),
-      prisma.goal.updateMany({
+      })
+      await tx.goal.updateMany({
         where: { userId: deleteUserId },
         data: { userId: keepUserId },
-      }),
-      prisma.user.delete({
+      })
+      await moveDiary(tx, deleteUserId, keepUserId)
+      await tx.user.delete({
         where: { id: deleteUserId },
-      }),
-    ])
+      })
+    })
 
     return NextResponse.json({ ok: true })
 

@@ -22,7 +22,8 @@ export function buildWeeklyReviewPrompt(historyText: string) {
 ${historyText}
 
 ## Bu değerlendirme için ek kurallar (yukarıdakilerle çelişirse BUNLAR geçerli)
-- Hafta BİTTİ. "Haftayı güçlü kapat" gibi cümleler kurma; öneriyi yeni haftanın ilk günü için yaz.
+- Hafta BİTTİ. "Haftayı güçlü kapat" gibi cümleler kurma; öneriyi yeni haftanın başı için yaz.
+- "Yarın" ve "bugün" yazma: yorum haftanın herhangi bir günü okunabilir. Öneriye "Yeni haftaya ... başla" gibi gir.
 - "iyi" ya da "tamam" etiketli görev yoksa iyi giden varmış gibi yazma: zor bir hafta olduğunu tek kısa cümleyle söyle
   ve en çok yapılan TEK görevi sayısıyla an.
 - Aksayan görevlerin hepsini sayma, en fazla 3 tanesini seç.
@@ -40,7 +41,7 @@ ${historyText}
 
 Koşu 2 günde kaldı, erken yatmayı da 7 günün 1'inde tutturmuşsun.
 
-Yarın akşam gitarla başla, 23:00'te de yatakta ol."
+Yeni haftaya gitarla başla, ilk akşamdan 23:00'te yatakta ol."
 
 Değerlendirmeyi şimdi yaz. Düz metin; başlık, madde işareti ve Markdown kullanma.`;
 }

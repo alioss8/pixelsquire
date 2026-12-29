@@ -100,6 +100,9 @@ export function Nav({
             <Link href="/rapor" style={linkStyle("/rapor")}>
               Rapor
             </Link>
+            <Link href="/gunluk" style={linkStyle("/gunluk")}>
+              Günlük
+            </Link>
           </div>
         </div>
 
@@ -171,6 +174,9 @@ export function Nav({
           </Link>
           <Link href="/rapor" style={linkStyle("/rapor")} onClick={() => setMenuOpen(false)}>
             Rapor
+          </Link>
+          <Link href="/gunluk" style={linkStyle("/gunluk")} onClick={() => setMenuOpen(false)}>
+            Günlük
           </Link>
           {!user && (
             <p style={{ margin: 0, fontSize: 12, color: "var(--tan-500)", maxWidth: 260 }}>
