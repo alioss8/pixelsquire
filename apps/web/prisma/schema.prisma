@@ -20,6 +20,7 @@ model User {
   oauthGrants   OAuthGrant[]
   weeklyReviews WeeklyReview[]
   challenges    Challenge[]
+  diaryEntries  DiaryEntry[]
 }
 
 model Device {
@@ -212,4 +213,17 @@ model WeeklyReview {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, weekStart])
+}
+
+// Kişisel günlük: günde bir yazı. Yapay zekâya, MCP'ye ve koç ajanına açılmaz (bkz. authenticateBrowser).
+model DiaryEntry {
+  id        String   @id @default(cuid())
+  userId    String
+  date      DateTime @db.Date // kullanıcının yerel günü
+  text      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
 }

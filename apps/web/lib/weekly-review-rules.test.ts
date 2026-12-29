@@ -57,4 +57,9 @@ describe("yorum üslubu", () => {
     expect(prompt.indexOf("## Üslup")).toBeGreaterThan(prompt.indexOf("Su: 1/7 gün"));
     expect(prompt).toContain("çelişirse BUNLAR geçerli");
   });
+  it("örnek yorum yarından değil yeni haftadan söz eder", () => {
+    const example = buildWeeklyReviewPrompt("Su: 1/7 gün").split("Örnek (SADECE üslup için")[1];
+    expect(example).toContain("Yeni haftaya");
+    expect(example).not.toMatch(/yarın/i);
+  });
 });

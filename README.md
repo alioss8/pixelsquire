@@ -8,6 +8,7 @@ A habit tracker with a pixel-art knight that nudges you to finish your daily que
 
 - **PWA (Next.js):** goals ("quests"), daily check-ins, streaks, XP and levels, push notifications with an optional reminder time per goal (sent only if the goal is still open).
 - **Goals with targets:** daily ("3 job applications a day"), weekly ("work out 4 times a week") or one-off. Check-ins count units; XP is earned only up to the target.
+- **Private diary:** one entry a day, editable later. It is only served to the browser session: never sent to Gemini and not exposed through MCP or the coach agent.
 - **AI command bar:** type "I did my workout" in plain Turkish or English; Gemini classifies the intent and calls the same check-in logic as everything else.
 - **Remote MCP server (`/api/mcp`):** 7 tools (list, create, update, delete, check in with a note, undo, weekly history) and a `weekly_review` prompt.
 - **OAuth 2.1 for MCP clients:** add PixelSquire as a custom connector in Claude and manage your goals from claude.ai, the mobile app or background agents — no local setup.
